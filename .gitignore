@@ -1,6 +1,5 @@
 # Local runtimes, third-party libraries, generated readers and preferences
 /runtime/
-/vendor/
 /node_modules/
 *.zip
 *.tmp

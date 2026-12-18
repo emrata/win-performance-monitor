@@ -61,6 +61,7 @@ article .fanLine b{margin:0 0 0 auto;font-size:19px;letter-spacing:-.4px;font-va
 #shutdown button{padding:10px 16px}
 #cancelStop{background:#2b3038;color:white}
 @media(max-width:520px){nav .mode{flex:1;justify-content:flex-end}#powerOff{width:33px;height:33px}}
+html.networkView #powerOff{display:none}
 </style>
 <dialog id="shutdown" aria-labelledby="stopTitle"><h2 id="stopTitle">Stop Performance Monitor?</h2>
 <p id="stopText">This stops the local server and sensor readers for all tabs. To start again, run Start.cmd and approve the Windows prompt for advanced sensors.</p>
@@ -73,7 +74,6 @@ article .fanLine b{margin:0 0 0 auto;font-size:19px;letter-spacing:-.4px;font-va
 .metrics article{padding:19px}
 #gpuTest{margin-top:18px;background:linear-gradient(110deg,#242039,#14171c 60%)}
 #gpuRun{background:#bcaaff}
-#scene{height:auto;max-width:640px;margin:18px auto;border-radius:12px}
 [hidden]{display:none}
 @media(max-width:500px){strong{font-size:16px}.metrics{grid-template-columns:1fr}.metrics article{padding:12px}#status{font-size:11px}}
 </style>
@@ -120,12 +120,18 @@ article .fanLine b{margin:0 0 0 auto;font-size:19px;letter-spacing:-.4px;font-va
 #list summary .qty{margin-left:auto;background:#232932;color:#c9d0dc;padding:4px 10px;border-radius:12px;font-size:13px}
 #list .row{padding:11px 0;border-top:1px solid #292e36;font-variant-numeric:tabular-nums}
 #list .row>span:last-child{white-space:nowrap;color:var(--lime)}
-@media(max-width:480px){#sections{gap:2px}#sections a{padding:0 2px;gap:5px;font-size:13px}#sections svg{width:15px}#list details{padding:0 13px}#list .row{font-size:13px}}</style></section><section id="testPanel" hidden><h1>Performance tests</h1><aside><div><h2>CPU test</h2><p>Calculate prime numbers on one browser thread for 10 seconds.<br>Close other applications for more consistent results.</p><div id="result" aria-live="polite"></div></div><button id="run">▶　Start test</button></aside>
-<aside id="gpuTest"><div><h2>Graphics test</h2><p>WebGL · 1280 × 720 · 10 seconds<br>Display refresh rate may limit FPS.</p><small id="renderer"></small><div id="fps" aria-live="polite"></div></div><button id="gpuRun">▶　Test GPU</button></aside>
-<canvas id="scene" width="1280" height="720" hidden></canvas><details><summary id="count"></summary><div id="records"></div></details></section>
+@media(max-width:480px){#sections{gap:2px}#sections a{padding:0 2px;gap:5px;font-size:13px}#sections svg{width:15px}#list details{padding:0 13px}#list .row{font-size:13px}}</style></section><section id="testPanel" hidden><h1>Performance tests</h1><aside><div><h2>CPU test</h2><p>Calculate prime numbers on one thread of the monitored PC for 10 seconds.<br>Close other applications for more consistent results.</p><div id="result" aria-live="polite"></div></div><button id="run">▶　Start test</button></aside>
+<aside id="gpuTest"><div><h2>Graphics test</h2><p>Hardware-accelerated WebGL on the monitored PC · 1280 × 720 · 10 seconds<br>Measures completed render passes per second.</p><small id="renderer"></small><div id="fps" aria-live="polite"></div></div><button id="gpuRun">▶　Test GPU</button></aside>
+<details><summary id="count"></summary><div id="records"></div></details></section>
 </main>
 <script>
 const $=id=>document.getElementById(id)
+const networkView=location.hostname!=='127.0.0.1'&&location.hostname!=='localhost'
+if(networkView){
+ document.documentElement.classList.add('networkView')
+ $('powerOff').title='Available only on the host computer'
+ $('mode').title='Change the monitoring mode for all connected devices'
+}
 for(const [k,title,path] of [['cpu','Processor','M5 5H19V19H5Z M9 9H15V15H9Z M9 2V5 M15 2V5 M9 19V22 M15 19V22 M2 9H5 M2 15H5 M19 9H22 M19 15H22'],['ram','Memory','M2 6H22V17H2Z M6 10V13 M10 10V13 M14 10V13 M18 10V13 M5 17V20 M10 17V20 M15 17V20 M19 17V20']]){
 $('cards').insertAdjacentHTML('beforeend','<article><div class="row"><h2><i><svg width="23" height="23" stroke="currentColor" fill="none" stroke-width="1.7" viewBox="0 0 24 24"><path d="'+path+'"/></svg></i>'+title+'</h2><small>Last 60s</small></div><b id="'+k+'">—</b><canvas width="1000" height="290" id="'+k+'plot"></canvas><footer id="'+k+'info"></footer></article>')
 }
@@ -166,7 +172,7 @@ const hints=[
 'Average busy time across logical processors in the last sample.',
 'Physical memory in use by Windows and applications.',
 'Single-threaded prime number calculations per second. Higher is faster.',
-'Frames rendered per second by the browser. The display refresh rate may limit the result.'
+'Completed hardware-accelerated render passes per second on the monitored PC.'
 ]
 document.querySelectorAll('#cards h2,aside h2').forEach((el,i)=>help(el,hints[i]))
 document.querySelectorAll('[data-hint]').forEach(el=>help(el,el.dataset.hint))
@@ -178,7 +184,7 @@ function stat(el,index,value,tip){
  help(item,tip)
  el.append(item)
  }
- item.firstChild.data=value
+ if(item.firstChild.data!==value)item.firstChild.data=value
 }
 const descriptions={
  'CPU Core Max':'Load on the busiest logical processor.',
@@ -226,7 +232,7 @@ function explain(x){
  }
  return ({Clock:'Operating frequency in millions of cycles per second.',Power:'Instantaneous power in watts.',Voltage:'Electrical potential in volts.',Current:'Electrical current in amperes.',TimeSpan:'Estimated time remaining in seconds at the current usage rate.',Temperature:'Current temperature in degrees Celsius.',Throughput:'Data transferred per second.',Fan:'Fan speed in revolutions per minute.',Energy:'Stored energy in milliwatt-hours.',Level:'Level relative to rated capacity.',Factor:'Ratio reported by the device.'})[x.type]||'Current value reported by the hardware driver.'
 }
-let lastLayout=''
+
 const fmt=x=>x.toFixed(1)
 let stopped=false
 const dialog=$('shutdown')
@@ -273,6 +279,7 @@ if(rev!==revision)return
 cadence=Number(response.headers.get('X-Interval'))||2000
 if(!$('mode').disabled)$('mode').value=String(cadence)
 inventory()
+updateTest()
 if(!s)return; sensors(s)
 const label="Live - "+cadence/1000+"s";if($('status').textContent!==label)$('status').textContent=label;delete $('status').dataset.offline
 $('model').textContent=s.system+' '+s.arch+'　·　'+s.model
@@ -307,99 +314,122 @@ $('records').replaceChildren()
 for(const entry of logs){let p=document.createElement('p');p.textContent=entry;$('records').append(p)}
 }
 historyList()
-function benchmark(){
-let start=performance.now(),n=0,primes=0
-do{
-for(let i=2;i<=10000;i++){
-let j=2;while(j*j<=i&&i%j)j++
-if(j*j>i)primes++
+let activeTest=null, testRequest=false, lastTestId=null
+function displayTest(test){
+ const running=test?.status==='running'
+ activeTest=running?test:null
+ $('powerOff').disabled=$('run').disabled=$('gpuRun').disabled=running||testRequest
+ $('run').textContent=running&&test.type==='cpu'?'Running…':'▶　Start test'
+ $('gpuRun').textContent=running&&test.type==='gpu'?'Running…':'▶　Test GPU'
+ if(!test)return
+ const output=$(test.type==='cpu'?'result':'fps')
+ if(running){
+  output.textContent='Running on monitored PC… '+Math.max(0,Math.ceil((test.startedAt+10000-Date.now())/1000))+' s'
+  return
+ }
+ if(test.status==='error'){output.textContent=test.error;return}
+ const score=fmt(test.score)+(test.type==='cpu'?' cycles/s':' render passes/s')
+ output.textContent=score
+ if(test.renderer)$('renderer').textContent=test.renderer
+ if(test.id!==lastTestId){
+  lastTestId=test.id
+  const entry=new Date(test.startedAt).toLocaleString('en-US')+' · '+(test.type==='cpu'?'CPU · ':'WebGL · ')+score+(test.renderer?' · '+test.renderer:'')
+  if(!logs.includes(entry)){
+   logs.unshift(entry)
+   localStorage.setItem(historyKey,JSON.stringify(logs));historyList()
+  }
+ }
 }
-n++
-}while(performance.now()-start<10000)
-postMessage([n*1000/(performance.now()-start),primes])
+async function updateTest(){
+ if(testRequest)return
+ try{
+  const response=await fetch('/tests/status',{signal:AbortSignal.timeout(3000)})
+  if(response.ok)displayTest(await response.json())
+ }catch{}
 }
-$('run').onclick=()=>{
-const url=URL.createObjectURL(new Blob(['('+benchmark+')()'],{type:'text/javascript'})),w=new Worker(url)
-$('powerOff').disabled=$('gpuRun').disabled=$('run').disabled=true
-let t=10
-$('run').textContent='Running… 10 s'
-const timer=setInterval(()=>$('run').textContent='Running… '+Math.max(0,--t)+' s',1000)
-function finish(){clearInterval(timer);w.terminate();URL.revokeObjectURL(url);$('powerOff').disabled=$('gpuRun').disabled=$('run').disabled=false;$('run').textContent='▶　Run again'}
-w.onerror=()=>{finish();$('result').textContent='Test failed'}
-w.onmessage=({data})=>{
-finish()
-const score=fmt(data[0])+' cycles/s'
-$('result').textContent=score+' · Higher scores indicate faster performance in this test.'
-logs.unshift(new Date().toLocaleString('en-US')+'　·　'+score)
-localStorage.setItem(historyKey,JSON.stringify(logs));historyList()
+async function startTest(type){
+ if(activeTest||testRequest)return
+ testRequest=true
+ $('powerOff').disabled=$('run').disabled=$('gpuRun').disabled=true
+ const output=$(type==='cpu'?'result':'fps')
+ output.textContent='Starting on monitored PC…'
+ try{
+  const response=await fetch('/tests/'+type,{method:'POST',signal:AbortSignal.timeout(5000)})
+  if(!response.ok&&response.status!==409)throw Error('Could not start test')
+  displayTest(await response.json())
+ }catch(error){output.textContent=error.message}
+ finally{testRequest=false; $('powerOff').disabled=$('run').disabled=$('gpuRun').disabled=!!activeTest;await updateTest()}
 }
-}
+$('run').onclick=()=>startTest('cpu')
+$('gpuRun').onclick=()=>startTest('gpu')
 const units={Temperature:'°C',Power:'W',Clock:'MHz',Load:'%',Level:'%',SmallData:'MB',Data:'GB',Voltage:'V',Current:'A',Energy:'mWh',TimeSpan:'s',Throughput:'B/s',Fan:'RPM',Factor:'×'}
 const names={Cpu:'Processor',GpuAmd:'AMD graphics',GpuNvidia:'NVIDIA graphics',Memory:'Memory',Storage:'Storage',Battery:'Battery',Cooling:'Fans',Motherboard:'Motherboard',GpuIntel:'Intel graphics'}
 const nvHeader=document.querySelector('.graphics')
 const nvControls=nvHeader.cloneNode(true)
-const expanded=new Set()
+const componentViews=new Map()
 let loadingSensors=false
 async function inventory(){
  if($('inventory').hidden||loadingSensors)return
  loadingSensors=true
  try{
- const data=await (await fetch('/sensors',{signal:AbortSignal.timeout(3000)})).json()
- const groups=new Map([['nvidia',[]]])
- for(const x of data){
-  const id=x.kind==='GpuNvidia'?'nvidia':JSON.stringify([x.kind,x.device])
-  if(!groups.has(id))groups.set(id,[])
-  groups.get(id).push(x)
- }
- $('reading').textContent=data.length?groups.size+' components · '+data.length+' readings · Every '+cadence/1000+'s':'No recent readings'
- const format=x=>x.value.toLocaleString('en-US',{maximumFractionDigits:3})+' '+(x.name==='Power On Hours'?'h':x.name==='Fullscreen FPS'?'FPS':units[x.type]||'')
- const key=JSON.stringify(data.map(x=>[x.kind,x.device,x.type,x.name]))
- if(key===lastLayout){ const ordered=Array.from(groups.values()).flat()
-  $('list').querySelectorAll('.row').forEach((row,i)=>row.lastChild.textContent=format(ordered[i]))
-  return
- }
- const frag=document.createDocumentFragment()
- for(const [id,items] of groups){
-  const {kind,device}=items[0]||{kind:'GpuNvidia',device:'NVIDIA GeForce RTX 3050 Ti Laptop GPU'}
-  const group=document.createElement('details')
-  group.open=expanded.has(id)
-  group.ontoggle=()=>{if(group.isConnected){if(group.open)expanded.add(id);else expanded.delete(id)}}
-  const head=document.createElement('summary')
-  const label=document.createElement('span')
-  label.textContent=device==='Virtual Memory'?'Virtual memory':names[kind]||kind
-  const subtitle=document.createElement('small')
-  subtitle.textContent=device
-  label.append(subtitle)
-  const qty=document.createElement('span')
-  qty.className='qty';qty.textContent=items.length
-  head.append(label,qty);group.append(head)
-  if(id==='nvidia'){
-   group.append(nvControls)
-   if(!items.length){
-    const empty=document.createElement('p')
-    empty.className='noSensor'
-    empty.textContent='No readings available. Monitoring starts automatically when the GPU is busy.'
-    group.append(empty)
+  const response=await fetch('/sensors',{signal:AbortSignal.timeout(3000)})
+  if(!response.ok)throw Error('Sensors unavailable')
+  const data=await response.json()
+  const groups=new Map([['nvidia',[]]])
+  for(const x of data){
+   const id=x.kind==='GpuNvidia'?'nvidia':JSON.stringify([x.kind,x.device])
+   if(!groups.has(id))groups.set(id,[])
+   groups.get(id).push(x)
+  }
+  $('reading').textContent=data.length?groups.size+' components · '+data.length+' readings · Every '+cadence/1000+'s':'No recent readings'
+  const format=x=>x.value.toLocaleString('en-US',{maximumFractionDigits:3})+' '+(x.name==='Power On Hours'?'h':x.name==='Fullscreen FPS'?'FPS':units[x.type]||'')
+  for(const [id,items] of groups){
+   const {kind,device}=items[0]||{kind:'GpuNvidia',device:'NVIDIA GeForce RTX 3050 Ti Laptop GPU'}
+   let view=componentViews.get(id)
+   if(!view){
+    const group=document.createElement('details'),head=document.createElement('summary')
+    const label=document.createElement('span'),subtitle=document.createElement('small'),qty=document.createElement('span')
+    label.textContent=device==='Virtual Memory'?'Virtual memory':names[kind]||kind
+    label.append(subtitle);qty.className='qty';head.append(label,qty);group.append(head)
+    const empty=document.createElement('p');empty.className='noSensor'
+    empty.textContent='No readings available.'
+    if(id==='nvidia'){group.append(nvControls);empty.textContent='No readings available. Monitoring starts automatically when the GPU is busy.'}
+    group.append(empty);$('list').append(group)
+    view={group,subtitle,qty,empty,rows:new Map()};componentViews.set(id,view)
    }
+   if(view.subtitle.textContent!==device)view.subtitle.textContent=device
+   if(view.qty.textContent!==String(items.length))view.qty.textContent=String(items.length)
+   view.empty.hidden=view.rows.size>0||items.length>0
+   const seen=new Set()
+   for(const x of items){
+    const key=JSON.stringify([x.type,x.name])
+    seen.add(key)
+    let row=view.rows.get(key)
+    if(!row){
+     row=document.createElement('div');row.className='row'
+     const metric=document.createElement('span'),value=document.createElement('span')
+     metric.textContent=x.name+' · '+x.type;help(metric,explain(x))
+     row.append(metric,value);view.group.append(row);view.rows.set(key,row)
+    }
+    const value=format(x)
+    if(row.lastChild.textContent!==value)row.lastChild.textContent=value
+   }
+   for(const [key,row] of view.rows)if(!seen.has(key))row.lastChild.textContent='Unavailable'
   }
-  for(const x of items){
-   const row=document.createElement('div');row.className='row'
-   const metric=document.createElement('span'),value=document.createElement('span')
-   metric.textContent=x.name+' · '+x.type
-   help(metric,explain(x))
-   value.textContent=format(x)
-   row.append(metric,value);group.append(row)
+  for(const [id,view] of componentViews)if(!groups.has(id)){
+   view.qty.textContent='0'
+   view.empty.hidden=view.rows.size>0
+   for(const row of view.rows.values())row.lastChild.textContent='Unavailable'
   }
-  frag.append(group)
- }
- $('list').replaceChildren(frag)
- lastLayout=key
- }catch{lastLayout='';$('reading').textContent='Offline';$('list').replaceChildren()}
+ }catch{$('reading').textContent='Offline · Last available readings'}
  finally{loadingSensors=false}
 }
 
+let currentSection
 function switchSection(){
  const current=location.hash==='#telemetry'?'#telemetry':['#tests','#pruebas'].includes(location.hash)?'#tests':'#overview'
+ if(current===currentSection)return
+ currentSection=current
  $('dashboard').hidden=current!=='#overview'
  $('testPanel').hidden=current!=='#tests'
  $('inventory').hidden=current!=='#telemetry'
@@ -466,72 +496,4 @@ function sensors(s){
  $('cpuTemp').textContent=temp(t.cpuTemp)
  $('zone').textContent=temp(t.zone)
 }
-let scene=$('scene')
-let gl,program
-function releaseGraphics(){
- gl?.getExtension('WEBGL_lose_context')?.loseContext()
- gl=null;program=null
- const fresh=scene.cloneNode(false)
- scene.replaceWith(fresh)
- scene=fresh
-}
-function prepare(){
- gl=scene.getContext('webgl',{powerPreference:'high-performance',antialias:false})
- if(!gl)throw Error('WebGL unavailable')
- const ext=gl.getExtension('WEBGL_debug_renderer_info')
- $('renderer').textContent=ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):'Browser-selected adapter'
- program=gl.createProgram()
- function shader(type,source){
- const obj=gl.createShader(type)
- gl.shaderSource(obj,source);gl.compileShader(obj)
- if(!gl.getShaderParameter(obj,gl.COMPILE_STATUS))throw Error('Shader compilation failed')
- gl.attachShader(program,obj)
- }
- shader(gl.VERTEX_SHADER,'attribute vec2 pos;void main(){gl_Position=vec4(pos,0.,1.);}')
- shader(gl.FRAGMENT_SHADER,`precision highp float;
- uniform float time;
- void main(){
- vec2 uv=(gl_FragCoord.xy-vec2(640.,360.))/360.;
- vec3 col=vec3(.02,.03,.07);
- for(int i=0;i<48;i++){
- float z=fract(float(i)/48.+time*.13);
- float a=atan(uv.y,uv.x)+z*3.+time*.4;
- float d=abs(length(uv)-z*z*2.+.06*sin(a*6.+time)*z);
- col+=vec3(.45+.4*cos(a),.6+.35*sin(a),.95)*.0015/(d+.002)*z;
- }
- gl_FragColor=vec4(col,1.);
- }`)
- gl.linkProgram(program)
- if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error('WebGL error')
- gl.useProgram(program)
- const p=gl.getAttribLocation(program,'pos')
- gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer())
- gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW)
- gl.enableVertexAttribArray(p);gl.vertexAttribPointer(p,2,gl.FLOAT,false,0,0)
-}
-$('gpuRun').onclick=()=>{
- try{if(!program)prepare()}catch(e){releaseGraphics();$('fps').textContent=e.message;return}
- const time=gl.getUniformLocation(program,'time')
- scene.hidden=false
- $('powerOff').disabled=$('run').disabled=$('gpuRun').disabled=true
- let start,frames=0
- function frame(now){
- start??=now
- const seconds=(now-start)/1000
- if(seconds>=10||gl.isContextLost()||document.hidden||$('testPanel').hidden){
- const lost=gl.isContextLost();scene.hidden=true;releaseGraphics()
-
- $('powerOff').disabled=$('run').disabled=$('gpuRun').disabled=false
- if(lost||document.hidden||$('testPanel').hidden){$('fps').textContent='Test interrupted';return}
- const score=fmt(frames/seconds)+' FPS'
- $('fps').textContent=score
- logs.unshift(new Date().toLocaleString('en-US')+' · WebGL · '+score+' · '+$('renderer').textContent)
- localStorage.setItem(historyKey,JSON.stringify(logs));historyList();return
- }
- gl.uniform1f(time,seconds);gl.drawArrays(gl.TRIANGLES,0,3)
- frames++
- $('fps').textContent='Running… '+Math.ceil(10-seconds)+' s'
- requestAnimationFrame(frame)
- }
- requestAnimationFrame(frame)
-}</script></html>
+</script></html>
