@@ -24,7 +24,7 @@ function sample(){
  last=times
 }
 sample();timer=setInterval(sample,interval)
-http.createServer((req,res)=>{
+const server=http.createServer((req,res)=>{
  if(req.headers.host!=='127.0.0.1:5189'){res.writeHead(403);return res.end()}
  if(req.url==='/stop'){
   if(req.method!=='POST'||req.headers.origin!=='http://127.0.0.1:5189'||req.headers['x-monitor-action']!=='stop'){
@@ -52,7 +52,7 @@ http.createServer((req,res)=>{
  const api=req.url==='/stats'
  res.writeHead(200,{'Content-Type':api?'application/json':'text/html; charset=utf-8','Cache-Control':'no-store','X-Frame-Options':'DENY'})
  res.end(api?JSON.stringify(points):fs.readFileSync(__dirname+'/index.html'))
-}).listen(5189,'127.0.0.1')
+})
 
 const {spawn,execFile}=require('node:child_process')
 const {createInterface}=require('node:readline')
@@ -75,16 +75,15 @@ function startReader(){
  createInterface({input:p.stdout}).on('line',line=>{if(!admin)ingest(line)})
  p.on('close',()=>{normal=null;setTimeout(startReader,5000)})
 }
-require('node:net').createServer(socket=>{
+const sensorServer=require('node:net').createServer(socket=>{
  if(admin)return socket.destroy()
  admin=socket
  normal?.kill()
  socket.on('error',()=>{})
  createInterface({input:socket}).on('line',ingest)
  socket.on('close',()=>{admin=null;startReader()})
-}).listen('\\\\.\\pipe\\PerformanceMonitorSensors5189')
+})
 
-startReader()
 let graphics=null,gpuQuery=null,until=0,visibleAt=0,extra=[],updated=0
 function graphicsRows(){return graphics&&Date.now()-updated<6500?extra:[]}
 function stopGraphics(){
@@ -144,7 +143,15 @@ function watchPower(){
   if(!graphics&&!muted&&seen-visibleAt<interval+4000)startGraphics(true)
  })
 }
-watchPower()
+let elevationRequest=null
+function requestAdvancedSensors(){
+ console.log('Approve the Windows prompt to enable advanced hardware sensors.')
+ const command="Start-Process -FilePath '.\\vendor\\Reader.exe' -WorkingDirectory (Join-Path (Get-Location) 'vendor') -ArgumentList '--elevated' -Verb RunAs -WindowStyle Hidden -ErrorAction Stop"
+ elevationRequest=execFile('powershell.exe',['-NoProfile','-NonInteractive','-Command',command],{cwd:__dirname,windowsHide:true},error=>{
+  elevationRequest=null
+  if(error)console.warn('Advanced sensors could not start. Basic monitoring is available. Run StartSensors.cmd to retry.')
+ })
+}
 function shutdown(){
  admin?.destroy()
  process.exit(0)
@@ -154,5 +161,24 @@ process.on('SIGTERM',shutdown)
 process.on('exit',()=>{
  normal?.kill()
  watcher?.kill()
+ elevationRequest?.kill()
  stopGraphics()
+})
+
+function startupError(error){
+ if(error.code==='EADDRINUSE')console.error('Performance Monitor could not start: the local port or sensor connection is already in use.')
+ else console.error('Performance Monitor could not start:',error.message)
+ process.exit(1)
+}
+server.on('error',startupError)
+sensorServer.on('error',startupError)
+server.listen(5189,'127.0.0.1',()=>{
+ sensorServer.listen('\\\\.\\pipe\\PerformanceMonitorSensors5189',()=>{
+  startReader()
+  watchPower()
+  console.log('Performance Monitor is running.')
+  console.log('Open in your browser: http://127.0.0.1:5189/#overview')
+  console.log('Press Ctrl+C or use Stop monitor in the web interface to stop.')
+  if(process.argv.includes('--start-sensors'))requestAdvancedSensors()
+ })
 })

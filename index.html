@@ -63,7 +63,7 @@ article .fanLine b{margin:0 0 0 auto;font-size:19px;letter-spacing:-.4px;font-va
 @media(max-width:520px){nav .mode{flex:1;justify-content:flex-end}#powerOff{width:33px;height:33px}}
 </style>
 <dialog id="shutdown" aria-labelledby="stopTitle"><h2 id="stopTitle">Stop Performance Monitor?</h2>
-<p id="stopText">This stops the local server and sensor readers for all tabs. To start again, run Start.cmd and StartSensors.cmd.</p>
+<p id="stopText">This stops the local server and sensor readers for all tabs. To start again, run Start.cmd and approve the Windows prompt for advanced sensors.</p>
 <div class="actions"><button id="cancelStop" autofocus>Cancel</button><button id="confirmStop">Stop monitor</button></div></dialog>
 <main><section id="dashboard"><div class="row"><div><h1>System overview</h1><small id="model"></small></div><small id="uptime"></small></div>
 <div class="grid" id="cards"></div>
@@ -245,7 +245,7 @@ $('confirmStop').onclick=async()=>{
   $('status').textContent='Stopped'
   $('status').dataset.offline=''
   $('stopTitle').textContent='Monitor stopped'
-  $('stopText').textContent='Run Start.cmd to start the server, then StartSensors.cmd for advanced readings. Reload this page once the server is running.'
+  $('stopText').textContent='Run Start.cmd and approve the Windows prompt for advanced sensors. Reload this page once the server is running.'
   $('cancelStop').hidden=true
   $('confirmStop').textContent='Reload page'
  }catch{
