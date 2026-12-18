@@ -1,0 +1,514 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Performance Monitor</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b0d10;color:#f5f6fa;font:15px "Segoe UI",sans-serif;--lime:#bafa65;--muted:#9da4b1}header{border-bottom:1px solid #252930}nav,main{width:min(1120px,92%);margin:auto}nav,.row,aside,footer{display:flex;align-items:center;justify-content:space-between;gap:14px}nav{height:74px}strong{font-size:23px;letter-spacing:-1px;display:flex;align-items:center;gap:10px}small,footer,p{color:var(--muted);font-size:14px}#status{font-size:13px;color:var(--lime);background:#192216;padding:7px 13px;border-radius:20px}h1{font-size:clamp(30px,4vw,44px);letter-spacing:-1.7px;margin:0 0 9px}main{padding:42px 0}p{margin:6px 0;line-height:1.55}.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:27px 0 20px}article,aside,details{background:#14171c;border:1px solid #292e36;border-radius:19px;padding:25px}article{--c:var(--lime)}article+article{--c:#aa98ff}h2{font-size:19px;letter-spacing:-.4px;margin:0;display:flex;align-items:center;gap:12px}i{color:var(--c);background:color-mix(in srgb,var(--c) 10%,transparent);display:grid;place-items:center;width:39px;height:39px;border-radius:11px}b{font-size:56px;letter-spacing:-2px;font-weight:600;display:block;margin:14px 0}em{color:var(--c);font:500 29px "Segoe UI"}canvas{width:100%;height:145px;display:block}footer{margin-top:16px;border-top:1px solid #2b3038;padding-top:16px;font-size:13px}button{background:var(--lime);font:600 15px "Segoe UI";color:#101509;border:0;border-radius:11px;padding:14px 23px;cursor:pointer;white-space:nowrap}button:hover{filter:brightness(1.1)}button:disabled{opacity:.65}aside{background:linear-gradient(110deg,#1d251b,#14171c 55%);padding:29px}aside h2{font-size:23px}details{margin-top:18px;padding:20px 26px}summary{cursor:pointer;font-weight:600}#result{color:var(--lime)}@media(max-width:740px){.grid{grid-template-columns:1fr}aside,main>.row{align-items:stretch;flex-direction:column}article{padding:19px}main{padding:25px 0}canvas{height:108px}}
+</style>
+<style>
+button.info{display:inline-grid;place-items:center;vertical-align:middle;border:1px solid #818b99;color:#bec8d5;background:transparent;font:600 11px Georgia;border-radius:50%;width:16px;height:16px;margin-left:6px;padding:0;cursor:help;flex:none}
+button.info:hover,button.info:focus-visible{color:var(--lime);border-color:currentColor}
+#tooltip{position:fixed;z-index:99;width:min(270px,calc(100vw - 16px));background:#272e38;border:1px solid #485363;color:white;padding:11px 14px;box-shadow:0 6px 24px #0006;border-radius:10px;font:14px/1.45 "Segoe UI",sans-serif;pointer-events:none}
+footer{flex-wrap:wrap}#list .row>span:first-child{min-width:0;overflow-wrap:anywhere}
+</style><style>
+nav{display:grid;grid-template-columns:1fr auto 1fr}
+#status{justify-self:end}
+#sections{display:flex;align-self:stretch;gap:28px}
+#sections a{display:flex;position:relative;align-items:center;justify-content:center;gap:9px;padding:0 6px;text-decoration:none;color:#a6afbd;font-weight:600;transition:color .16s}
+#sections svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linejoin:round;stroke-linecap:round}
+#sections a:hover{color:white}
+#sections a:focus-visible{outline:2px solid var(--lime);outline-offset:-4px}
+#sections a::after{content:"";position:absolute;inset:auto 0 -1px;height:3px;border-radius:4px 4px 0 0;background:var(--lime);transform:scaleX(0);transition:transform .18s}
+#sections a[aria-current]{color:var(--lime)}
+#sections a[aria-current]::after{transform:scaleX(1)}
+#testPanel h1{margin-bottom:26px}
+.fanLine{display:flex;align-items:center;gap:10px;border-top:1px solid #303741;margin-top:14px;padding-top:14px}
+.fanLine svg{width:30px;height:30px;fill:var(--c);color:var(--c);flex:none}
+.fanLine small{color:#c8ced8}
+article .fanLine b{margin:0 0 0 auto;font-size:19px;letter-spacing:-.4px;font-variant-numeric:tabular-nums}
+#cards article{display:flex;flex-direction:column;min-width:0}
+#cards canvas{flex:1 0 auto}
+@media(max-width:400px){article .fanLine b{font-size:16px}.fanLine{gap:6px}}
+@media(max-width:970px){nav{display:flex;height:auto;flex-wrap:wrap;padding:16px 0 0;gap:10px}#sections{order:3;width:100%;height:46px;gap:12px}#sections a{flex:1;text-align:center}}
+</style><style>
+.mode{--tone:#75b9ff;display:flex;align-items:center;justify-self:end;gap:15px;white-space:nowrap}
+.mode:has(option[value="5000"]:checked){--tone:#74e79d}
+.mode:has(option[value="1000"]:checked){--tone:#ffab65}
+.mode #status{display:flex;align-items:center;gap:9px;background:none;color:#dae1ec;font:500 13px "Segoe UI";font-variant-numeric:tabular-nums;padding:0}
+.mode #status:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--tone);box-shadow:0 0 0 4px color-mix(in srgb,var(--tone) 12%,transparent),0 0 12px color-mix(in srgb,var(--tone) 40%,transparent)}
+.mode:has([data-offline]) #status:before{background:#9299a6;box-shadow:none}
+.modeButton{display:flex;align-items:center;position:relative;color:var(--tone)}
+.modeButton select{appearance:none;cursor:pointer;color:inherit;font:600 14px "Segoe UI";border:1px solid color-mix(in srgb,currentColor 38%,transparent);border-radius:11px;padding:0 30px 0 35px;height:38px;background:linear-gradient(180deg,color-mix(in srgb,var(--tone) 16%,#10141a),color-mix(in srgb,var(--tone) 7%,#10141a));box-shadow:inset 0 1px #ffffff0c,0 2px 6px #0003;transition:border-color .15s,box-shadow .15s}
+.modeButton select:hover{border-color:currentColor;box-shadow:0 0 15px color-mix(in srgb,var(--tone) 14%,transparent)}
+.modeButton select:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.modeButton option{background:#161b22;color:#e3eaf3}
+.modeButton svg,.modeButton:after{position:absolute;pointer-events:none}
+.modeButton svg{left:11px;width:16px;fill:currentColor}
+.modeButton:after{content:"";right:13px;width:6px;height:6px;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:translateY(-2px) rotate(45deg)}
+.modeButton rect{opacity:.3}
+.modeButton rect:first-child,.mode:not(:has(option[value="5000"]:checked)) rect:nth-child(2),.mode:has(option[value="1000"]:checked) rect{opacity:1}
+@media(max-width:520px){nav .mode{gap:10px;margin-left:auto}.mode .modeButton select{padding:0 23px 0 27px;height:34px;font-size:12px}.modeButton svg{left:7px;width:14px}.modeButton:after{right:10px}}
+.metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.metrics h2{margin:5px 0 16px}
+.gpuStats{display:grid;grid-template-columns:1fr 1fr}
+.gpuStats>div+div{padding-left:16px;border-left:1px solid #343841}
+@media(max-width:680px){.metrics{grid-template-columns:1fr}.metrics b{font-size:26px}.mode #status{font-size:12px}.gpuStats>div+div{padding-left:10px}}
+</style><header><nav><strong><svg width="37" height="37" viewBox="0 0 40 40"><rect width="40" height="40" rx="12" fill="#bafa65"/><path d="M5 21H13L17 9L23 31L27 18L30 21H35" stroke="#101509" stroke-width="3" stroke-linejoin="round" fill="none"/></svg>Performance Monitor</strong><div id="sections"><a href="#overview"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 19V5m0 14h18M7 15v-4m6 4V4m6 11V8"/></svg>Overview</a><a href="#telemetry"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="3"/><path d="M8 21h8m-4-4v4M5 10h3l2-4 3 8 2-4h4"/></svg>Telemetry</a><a href="#tests"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 18a10 10 0 1 1 18 0H3Z M12 14l5-6 M5 12h1m6-7v1m6 6h1"/><circle cx="12" cy="14" r="1.5"/></svg>Tests</a></div><div class="mode"><span id="status" role="status" data-offline>Connecting</span><div class="modeButton"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="1" y="10" width="4" height="6" rx="1"/><rect x="7" y="6" width="4" height="10" rx="1"/><rect x="13" y="2" width="4" height="14" rx="1"/></svg><select id="mode" aria-label="Monitoring mode"><option value="5000">Eco</option><option value="2000" selected>Normal</option><option value="1000">Real-time</option></select></div></div></nav></header>
+<main><section id="dashboard"><div class="row"><div><h1>System overview</h1><small id="model"></small></div><small id="uptime"></small></div>
+<div class="grid" id="cards"></div>
+<style>
+.metrics{display:grid;margin-bottom:20px}
+.metrics b{font-size:32px;letter-spacing:-1px;margin:9px 0}
+.metrics article{padding:19px}
+#gpuTest{margin-top:18px;background:linear-gradient(110deg,#242039,#14171c 60%)}
+#gpuRun{background:#bcaaff}
+#scene{height:auto;max-width:640px;margin:18px auto;border-radius:12px}
+[hidden]{display:none}
+@media(max-width:500px){strong{font-size:16px}.metrics{grid-template-columns:1fr}.metrics article{padding:12px}#status{font-size:11px}}
+</style>
+<style>
+.graphics{margin:14px 0 0;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 0 0;border-top:1px solid #303741}
+.graphics button{padding:10px 16px;font-size:14px}
+.cpuReading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.cpuThermal{text-align:right}
+#cpuTemp{font-size:29px;letter-spacing:-1px;margin:2px 0 0}
+.gpuStats:has(#zone){grid-template-columns:0.85fr 1.2fr 1fr}
+.metrics article{container-type:inline-size}
+.gpuStats b{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:clamp(22px,6.3cqi,32px)}
+@container(max-width:415px){
+ .gpuStats:has(#zone){grid-template-columns:1fr 1fr}
+ .gpuStats>div:has(#zone){grid-column:1/-1;border-left:none;border-top:1px solid #343841;padding:0;display:flex;align-items:center;justify-content:space-between}
+}
+@media(max-width:740px){.metrics{grid-template-columns:1fr}}
+@media(max-width:420px){#cpu{font-size:42px}#cpuTemp{font-size:24px}.cpuThermal small{font-size:12px}}
+.graphics p{margin:3px 0 0;font-size:12px}
+.graphics>div{flex:1 1 165px;font-size:13px}
+.graphics button{border-radius:9px;font-size:13px;padding:9px 13px}
+#list .graphics{margin:0;padding:14px 0}
+.noSensor{padding-bottom:14px}
+</style><section class="metrics">
+<article><small>Integrated GPU</small><h2>AMD Radeon</h2>
+<div class="gpuStats"><div><small data-hint="Activity of the busiest Radeon engine, sampled by Windows.">Usage</small><b id="amdLoad">—</b></div><div><small data-hint="GPU edge temperature reported directly by the AMD driver.">Temperature</small><b id="amdTemp">—</b></div></div></article>
+<article><small>Dedicated GPU</small><h2 id="gpuName">NVIDIA GeForce RTX 3050 Ti</h2>
+<div class="gpuStats"><div><small data-hint="Time the NVIDIA GPU spent on graphics or compute tasks.">Usage</small><b id="gpuUsage">—</b></div><div><small data-hint="NVIDIA GPU core temperature. Readings pause when the GPU is idle.">Temperature</small><b id="gpuTemp">—</b></div><div><small data-hint="The hottest sensor on the NVIDIA chip, reported by LibreHardwareMonitor.">Hot spot</small><b id="zone">—</b></div></div><div class="graphics"><div><div>Automatic NVIDIA monitoring</div><p>Manual readings can wake the GPU.</p></div><button>Read manually · 60s</button></div></article>
+</section>
+</section><section id="inventory" hidden>
+<h1>Telemetry</h1><p id="reading">Reading sensors…</p>
+<p>Expand a component to see its readings. Hover over ⓘ for details and manufacturer limits.</p>
+<div id="list"></div>
+<style>
+#reading{color:var(--lime)}
+#list{margin-top:24px}
+#list details{padding:0 22px;margin-top:12px}
+#list summary{display:flex;align-items:center;gap:14px;padding:17px 0;list-style:none}
+#list summary::-webkit-details-marker{display:none}
+#list summary:after{content:"";width:8px;height:8px;flex:none;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 4px 4px 0}
+#list details[open] summary:after{transform:rotate(225deg);margin-top:7px}
+#list details[open] summary,#list summary:hover{color:var(--lime)}
+#list summary small{display:block;font-weight:400;margin-top:3px;overflow-wrap:anywhere}
+#list summary .qty{margin-left:auto;background:#232932;color:#c9d0dc;padding:4px 10px;border-radius:12px;font-size:13px}
+#list .row{padding:11px 0;border-top:1px solid #292e36;font-variant-numeric:tabular-nums}
+#list .row>span:last-child{white-space:nowrap;color:var(--lime)}
+@media(max-width:480px){#sections{gap:2px}#sections a{padding:0 2px;gap:5px;font-size:13px}#sections svg{width:15px}#list details{padding:0 13px}#list .row{font-size:13px}}</style></section><section id="testPanel" hidden><h1>Performance tests</h1><aside><div><h2>CPU test</h2><p>Calculate prime numbers on one browser thread for 10 seconds.<br>Close other applications for more consistent results.</p><div id="result" aria-live="polite"></div></div><button id="run">▶　Start test</button></aside>
+<aside id="gpuTest"><div><h2>Graphics test</h2><p>WebGL · 1280 × 720 · 10 seconds<br>Display refresh rate may limit FPS.</p><small id="renderer"></small><div id="fps" aria-live="polite"></div></div><button id="gpuRun">▶　Test GPU</button></aside>
+<canvas id="scene" width="1280" height="720" hidden></canvas><details><summary id="count"></summary><div id="records"></div></details></section>
+</main>
+<script>
+const $=id=>document.getElementById(id)
+for(const [k,title,path] of [['cpu','Processor','M5 5H19V19H5Z M9 9H15V15H9Z M9 2V5 M15 2V5 M9 19V22 M15 19V22 M2 9H5 M2 15H5 M19 9H22 M19 15H22'],['ram','Memory','M2 6H22V17H2Z M6 10V13 M10 10V13 M14 10V13 M18 10V13 M5 17V20 M10 17V20 M15 17V20 M19 17V20']]){
+$('cards').insertAdjacentHTML('beforeend','<article><div class="row"><h2><i><svg width="23" height="23" stroke="currentColor" fill="none" stroke-width="1.7" viewBox="0 0 24 24"><path d="'+path+'"/></svg></i>'+title+'</h2><small>Last 60s</small></div><b id="'+k+'">—</b><canvas width="1000" height="290" id="'+k+'plot"></canvas><footer id="'+k+'info"></footer></article>')
+}
+const popup=document.createElement('div')
+popup.id='tooltip'
+popup.setAttribute('role','tooltip')
+popup.hidden=true
+document.body.append(popup)
+let activeTip
+function help(el,text){
+ const btn=document.createElement('button')
+ btn.className='info'
+ btn.type='button'
+ btn.textContent='i'
+ btn.setAttribute('aria-label','Info. '+text)
+ function show(){
+ activeTip=btn
+ popup.textContent=text
+ popup.hidden=false
+ const r=btn.getBoundingClientRect()
+ popup.style.left=Math.max(8,Math.min(innerWidth-popup.offsetWidth-8,r.left-18))+'px'
+ popup.style.top=(r.top>popup.offsetHeight+12?r.top-popup.offsetHeight-8:r.bottom+8)+'px'
+ }
+ function hide(){if(activeTip===btn)popup.hidden=true}
+ btn.onmouseenter=btn.onfocus=btn.onclick=show
+ btn.onmouseleave=btn.onblur=hide
+ btn.onkeydown=e=>{if(e.key==='Escape')hide()}
+ el.append(btn)
+}
+addEventListener('scroll',()=>popup.hidden=true,true)
+addEventListener('resize',()=>popup.hidden=true)
+const cpuReading=document.createElement('div')
+cpuReading.className='cpuReading'
+$('cpu').before(cpuReading)
+cpuReading.append($('cpu'))
+cpuReading.insertAdjacentHTML('beforeend','<div class="cpuThermal"><small data-hint="Ryzen Tctl/Tdie control temperature used for cooling.">Temperature</small><b id="cpuTemp">—</b></div>')
+const hints=[
+'Average busy time across logical processors in the last sample.',
+'Physical memory in use by Windows and applications.',
+'Single-threaded prime number calculations per second. Higher is faster.',
+'Frames rendered per second by the browser. The display refresh rate may limit the result.'
+]
+document.querySelectorAll('#cards h2,aside h2').forEach((el,i)=>help(el,hints[i]))
+document.querySelectorAll('[data-hint]').forEach(el=>help(el,el.dataset.hint))
+function stat(el,index,value,tip){
+ let item=el.children[index]
+ if(!item){
+ item=document.createElement('span')
+ item.append(document.createTextNode(''))
+ help(item,tip)
+ el.append(item)
+ }
+ item.firstChild.data=value
+}
+const descriptions={
+ 'CPU Core Max':'Load on the busiest logical processor.',
+ 'CPU Total':hints[0],
+ 'Core (Tctl/Tdie)':'Processor control temperature used for cooling.',
+ 'GPU Hot Spot':'Highest temperature reported on the graphics chip.',
+ 'GPU edge':'Edge temperature reported by the AMD driver.',
+ 'Busiest engine':'Highest activity across the integrated GPU engines, measured by Windows.',
+ 'Bus Speed':'Reference frequency used to calculate other clocks.',
+ 'Composite Temperature':'Overall temperature reported by the SSD controller.',
+ 'Warning Temperature':'SSD warning threshold set by the manufacturer.',
+ 'Critical Temperature':'SSD critical temperature threshold set by the manufacturer.',
+ 'Life':'Estimated remaining SSD life.',
+ 'Percentage Used':'Estimated percentage of SSD write endurance consumed.',
+ 'Available Spare':'Remaining spare blocks on the SSD.',
+ 'Available Spare Threshold':'The SSD issues a warning below this reserve level.',
+ 'Power On Count':'Number of times the drive has been powered on.',
+ 'Power On Hours':'Total hours the drive has been powered on.',
+ 'Data Read':'Total data read over the lifetime of the drive.',
+ 'Data Written':'Total data written over the lifetime of the drive.',
+ 'Designed Capacity':'Original rated battery capacity.',
+ 'Fully-Charged Capacity':'Maximum energy the battery can currently store.',
+ 'Remaining Capacity':'Energy left in the battery.',
+ 'Charge Level':'Remaining charge relative to current full capacity.',
+ 'Degradation Level':'Capacity lost relative to the original battery design.',
+ 'Discharge Rate':'Power supplied by the battery.',
+ 'Discharge Current':'Current supplied by the battery.',
+ 'GPU PCIe Rx':'Data received by the GPU over PCIe each second.',
+ 'GPU PCIe Tx':'Data sent by the GPU over PCIe each second.',
+ 'Fullscreen FPS':'Frames per second in full-screen applications.'
+}
+function explain(x){
+ const n=x.name
+ if(descriptions[n])return descriptions[n]
+ if(n.includes('VID'))return 'Voltage requested by this core.'
+ if(n.includes('Effective'))return 'Clock speed adjusted for idle periods.'
+ if(n.includes('SMU'))return 'Clock speed reported by the Ryzen management controller.'
+ if(x.type==='Load'){
+ for(const [key,msg] of Object.entries({'Video Decode':'decoding video','Video Encode':'encoding video','Video':'processing video','Copy':'copying data','Compute':'running computations','3D':'rendering 3D scenes','Overlay':'compositing images','Memory Controller':'handling memory access','Bus':'transferring data','Security':'processing protected content','Read':'reading data','Write':'writing data','Timer':'handling timing'}))if(n.includes(key))return 'Time spent '+msg+' as a percentage of the sample.'
+ return /Memory|Space/.test(n)?'Percentage of total capacity in use.':'Percentage of time this resource was busy.'
+ }
+ if(['SmallData','Data'].includes(x.type)){
+ const what=n.includes('Shared')?'shared graphics memory':n.includes('Dedicated')?'dedicated graphics memory':n.includes('Space')?'storage':'memory'
+ return (/Free|Available/.test(n)?'Available ':/Used/.test(n)?'Used ':'Total ')+what+'.'
+ }
+ return ({Clock:'Operating frequency in millions of cycles per second.',Power:'Instantaneous power in watts.',Voltage:'Electrical potential in volts.',Current:'Electrical current in amperes.',TimeSpan:'Estimated time remaining in seconds at the current usage rate.',Temperature:'Current temperature in degrees Celsius.',Throughput:'Data transferred per second.',Fan:'Fan speed in revolutions per minute.',Energy:'Stored energy in milliwatt-hours.',Level:'Level relative to rated capacity.',Factor:'Ratio reported by the device.'})[x.type]||'Current value reported by the hardware driver.'
+}
+let lastLayout=''
+const fmt=x=>x.toFixed(1)
+let cadence=2000,refreshTimer,revision=0
+$('mode').onchange=async()=>{
+ const n=Number($('mode').value)
+ $('mode').disabled=true
+ try{
+ const r=await fetch('/mode/'+n,{method:'POST'})
+ if(!r.ok)throw Error()
+ cadence=n
+ }catch{$('mode').value=String(cadence);$('status').dataset.offline="";$('status').textContent='Offline'}
+ finally{$('mode').disabled=false;clearTimeout(refreshTimer);refresh()}
+}
+async function refresh(){
+const rev=++revision
+try{
+const response=await fetch('/stats',{headers:{'X-Visible':document.hidden?'0':'1'},signal:AbortSignal.timeout(3000)})
+const data=await response.json(),s=data.at(-1)
+if(rev!==revision)return
+cadence=Number(response.headers.get('X-Interval'))||2000
+if(!$('mode').disabled)$('mode').value=String(cadence)
+inventory()
+if(!s)return; sensors(s)
+const label="Live - "+cadence/1000+"s";if($('status').textContent!==label)$('status').textContent=label;delete $('status').dataset.offline
+$('model').textContent=s.system+' '+s.arch+'　·　'+s.model
+stat($('uptime'),0,'Uptime　'+Math.floor(s.up/3600)+' h '+Math.floor(s.up/60%60)+' min','Time since the system started.')
+stat($('cpuinfo'),0,s.threads+' logical processors','Threads Windows can run simultaneously.')
+stat($('cpuinfo'),1,'Peak '+fmt(Math.max(...data.map(x=>x.cpu)))+' %','Highest CPU load in the last minute.')
+stat($('raminfo'),0,fmt(s.used)+ ' of '+fmt(s.total)+' GiB','Physical memory in use compared with total installed memory available to Windows.')
+stat($('raminfo'),1,fmt(s.total-s.used)+' GiB free','Memory available for new tasks. One GiB equals 1024 MiB.')
+for(const k of ['cpu','ram']){
+$(k).innerHTML=fmt(s[k])+'<em> %</em>'
+const canvas=$(k+'plot'),c=canvas.getContext('2d'),color=getComputedStyle(canvas).getPropertyValue('--c').trim()
+c.clearRect(0,0,1000,290);c.fillStyle='#30343c'
+for(let y=5;y<=285;y+=70)c.fillRect(0,y,1000,1)
+const pos=v=>992-984*(s.time-v.time)/60000, start=pos(data[0])
+c.beginPath();data.forEach((v,i)=>c.lineTo(pos(v),285-v[k]*2.8))
+c.strokeStyle=color;c.lineWidth=4;c.lineJoin='round';c.stroke()
+c.lineTo(992,290);c.lineTo(start,290)
+const g=c.createLinearGradient(0,0,0,290);g.addColorStop(0,color+'66');g.addColorStop(1,color+'05');c.fillStyle=g;c.fill()
+c.beginPath();c.arc(992,285-s[k]*2.8,7,0,7);c.fillStyle=color;c.fill()
+}
+}catch{$('status').dataset.offline="";$('status').textContent='Offline'}finally{if(rev===revision)refreshTimer=setTimeout(refresh,cadence)}
+}
+refresh()
+// Import history from the original Spanish version without losing saved results.
+const historyKey='performanceMonitorHistory'
+const logs=JSON.parse(localStorage.getItem(historyKey)??localStorage.getItem('pulso')??'[]')
+ .map(entry=>entry.replace('ciclos/s','cycles/s'))
+if(!localStorage.getItem(historyKey)&&logs.length)localStorage.setItem(historyKey,JSON.stringify(logs))
+function historyList(){
+$('count').textContent='Test history ('+logs.length+')'
+$('records').replaceChildren()
+for(const entry of logs){let p=document.createElement('p');p.textContent=entry;$('records').append(p)}
+}
+historyList()
+function benchmark(){
+let start=performance.now(),n=0,primes=0
+do{
+for(let i=2;i<=10000;i++){
+let j=2;while(j*j<=i&&i%j)j++
+if(j*j>i)primes++
+}
+n++
+}while(performance.now()-start<10000)
+postMessage([n*1000/(performance.now()-start),primes])
+}
+$('run').onclick=()=>{
+const url=URL.createObjectURL(new Blob(['('+benchmark+')()'],{type:'text/javascript'})),w=new Worker(url)
+$('gpuRun').disabled=$('run').disabled=true
+let t=10
+$('run').textContent='Running… 10 s'
+const timer=setInterval(()=>$('run').textContent='Running… '+Math.max(0,--t)+' s',1000)
+function finish(){clearInterval(timer);w.terminate();URL.revokeObjectURL(url);$('gpuRun').disabled=$('run').disabled=false;$('run').textContent='▶　Run again'}
+w.onerror=()=>{finish();$('result').textContent='Test failed'}
+w.onmessage=({data})=>{
+finish()
+const score=fmt(data[0])+' cycles/s'
+$('result').textContent=score+' · Higher scores indicate faster performance in this test.'
+logs.unshift(new Date().toLocaleString('en-US')+'　·　'+score)
+localStorage.setItem(historyKey,JSON.stringify(logs));historyList()
+}
+}
+const units={Temperature:'°C',Power:'W',Clock:'MHz',Load:'%',Level:'%',SmallData:'MB',Data:'GB',Voltage:'V',Current:'A',Energy:'mWh',TimeSpan:'s',Throughput:'B/s',Fan:'RPM',Factor:'×'}
+const names={Cpu:'Processor',GpuAmd:'AMD graphics',GpuNvidia:'NVIDIA graphics',Memory:'Memory',Storage:'Storage',Battery:'Battery',Cooling:'Fans',Motherboard:'Motherboard',GpuIntel:'Intel graphics'}
+const nvHeader=document.querySelector('.graphics')
+const nvControls=nvHeader.cloneNode(true)
+const expanded=new Set()
+let loadingSensors=false
+async function inventory(){
+ if($('inventory').hidden||loadingSensors)return
+ loadingSensors=true
+ try{
+ const data=await (await fetch('/sensors',{signal:AbortSignal.timeout(3000)})).json()
+ const groups=new Map([['nvidia',[]]])
+ for(const x of data){
+  const id=x.kind==='GpuNvidia'?'nvidia':JSON.stringify([x.kind,x.device])
+  if(!groups.has(id))groups.set(id,[])
+  groups.get(id).push(x)
+ }
+ $('reading').textContent=data.length?groups.size+' components · '+data.length+' readings · Every '+cadence/1000+'s':'No recent readings'
+ const format=x=>x.value.toLocaleString('en-US',{maximumFractionDigits:3})+' '+(x.name==='Power On Hours'?'h':x.name==='Fullscreen FPS'?'FPS':units[x.type]||'')
+ const key=JSON.stringify(data.map(x=>[x.kind,x.device,x.type,x.name]))
+ if(key===lastLayout){ const ordered=Array.from(groups.values()).flat()
+  $('list').querySelectorAll('.row').forEach((row,i)=>row.lastChild.textContent=format(ordered[i]))
+  return
+ }
+ const frag=document.createDocumentFragment()
+ for(const [id,items] of groups){
+  const {kind,device}=items[0]||{kind:'GpuNvidia',device:'NVIDIA GeForce RTX 3050 Ti Laptop GPU'}
+  const group=document.createElement('details')
+  group.open=expanded.has(id)
+  group.ontoggle=()=>{if(group.isConnected){if(group.open)expanded.add(id);else expanded.delete(id)}}
+  const head=document.createElement('summary')
+  const label=document.createElement('span')
+  label.textContent=device==='Virtual Memory'?'Virtual memory':names[kind]||kind
+  const subtitle=document.createElement('small')
+  subtitle.textContent=device
+  label.append(subtitle)
+  const qty=document.createElement('span')
+  qty.className='qty';qty.textContent=items.length
+  head.append(label,qty);group.append(head)
+  if(id==='nvidia'){
+   group.append(nvControls)
+   if(!items.length){
+    const empty=document.createElement('p')
+    empty.className='noSensor'
+    empty.textContent='No readings available. Monitoring starts automatically when the GPU is busy.'
+    group.append(empty)
+   }
+  }
+  for(const x of items){
+   const row=document.createElement('div');row.className='row'
+   const metric=document.createElement('span'),value=document.createElement('span')
+   metric.textContent=x.name+' · '+x.type
+   help(metric,explain(x))
+   value.textContent=format(x)
+   row.append(metric,value);group.append(row)
+  }
+  frag.append(group)
+ }
+ $('list').replaceChildren(frag)
+ lastLayout=key
+ }catch{lastLayout='';$('reading').textContent='Offline';$('list').replaceChildren()}
+ finally{loadingSensors=false}
+}
+
+function switchSection(){
+ const current=location.hash==='#telemetry'?'#telemetry':['#tests','#pruebas'].includes(location.hash)?'#tests':'#overview'
+ $('dashboard').hidden=current!=='#overview'
+ $('testPanel').hidden=current!=='#tests'
+ $('inventory').hidden=current!=='#telemetry'
+ inventory()
+ popup.hidden=true
+ document.querySelectorAll('#sections a').forEach(a=>{
+  if(a.hash===current)a.setAttribute('aria-current','page')
+  else a.removeAttribute('aria-current')
+ })
+ window.scrollTo(0,0)
+}
+addEventListener('hashchange',switchSection)
+switchSection()
+const fanLines=['CPU fan','GPU fan'].map((name,index)=>{
+ const card=document.createElement('div')
+ card.className='fanLine'
+ card.innerHTML='<svg aria-hidden="true" viewBox="-24 -24 48 48"><circle r="22" fill="none" stroke="currentColor" opacity=".24"/><circle r="3"/>'+[0,90,180,270].map(a=>'<path transform="rotate('+a+')" d="M-3 -5 Q-11 -18 2 -19 Q15 -17 7 -12 Q3 -10 3 -5Z"/>').join('')+'</svg><small></small><b></b>'
+
+ const label=card.querySelector('small')
+ label.textContent=name
+ help(label,'ASUS fan speed in revolutions per minute. Both fans can cool shared components. Zero means stopped. Unavailable means no reading was returned.')
+ if(index===0)$('cpuinfo').after(card)
+ else nvHeader.before(card)
+ return {name,value:card.querySelector('b')}
+})
+function updateFans(fans){
+ for(const line of fanLines){
+  const rpm=fans.find(f=>f.kind==='Cooling'&&f.name===line.name)?.value
+  line.value.textContent=Number.isFinite(rpm)?Math.round(rpm).toLocaleString('en-US')+' RPM':'Unavailable'
+ }
+}
+updateFans([])
+let graphicsActive=false
+async function graphicsAction(action){
+ const r=await fetch('/graphics/'+action,{method:'POST',keepalive:true})
+ if(!r.ok)throw Error('GPU')
+}
+for(const btn of [nvHeader.lastChild,nvControls.lastChild]){
+ btn.onclick=async()=>{
+ btn.disabled=true
+ try{await graphicsAction(graphicsActive?'stop':'start')}
+ catch{btn.textContent='Error · Retry'}
+ finally{btn.disabled=false}
+ }
+}
+function graphicsStatus(until,mode,power){
+ const seconds=Math.max(0,Math.ceil((until-Date.now())/1000))
+ graphicsActive=mode==='auto'||seconds>0
+ for(const bar of [nvHeader,nvControls]){
+  bar.firstChild.firstChild.textContent=mode==='auto'?'NVIDIA · Automatic monitoring':seconds?'Manual reading · '+seconds+' s':power===3?'NVIDIA · Asleep (D3)':power===0?'NVIDIA · Awake (D0) · Sensors paused':power>0?'NVIDIA · Low power':'NVIDIA · Power state unknown'
+  bar.lastChild.textContent=graphicsActive?'Stop reading':'Read manually · 60s'
+ }
+}
+function sensors(s){
+ graphicsStatus(s.graphicsUntil||0,s.graphicsMode,s.power)
+ updateFans(s.thermal?.fans||[])
+ const g=s.gpu||{},t=s.thermal||{}
+ const temp=v=>Number.isFinite(v)?fmt(v)+' °C':'—'
+ $('gpuUsage').textContent=Number.isFinite(g.usage)?g.usage+' %':'—'
+ $('gpuName').textContent=g.name||'NVIDIA GeForce RTX 3050 Ti'
+ $('amdTemp').textContent=temp(s.amd?.temp)
+ $('amdLoad').textContent=Number.isFinite(s.amd?.load)?fmt(s.amd.load)+' %':'—'
+ $('gpuTemp').textContent=temp(g.temp)
+ $('cpuTemp').textContent=temp(t.cpuTemp)
+ $('zone').textContent=temp(t.zone)
+}
+let scene=$('scene')
+let gl,program
+function releaseGraphics(){
+ gl?.getExtension('WEBGL_lose_context')?.loseContext()
+ gl=null;program=null
+ const fresh=scene.cloneNode(false)
+ scene.replaceWith(fresh)
+ scene=fresh
+}
+function prepare(){
+ gl=scene.getContext('webgl',{powerPreference:'high-performance',antialias:false})
+ if(!gl)throw Error('WebGL unavailable')
+ const ext=gl.getExtension('WEBGL_debug_renderer_info')
+ $('renderer').textContent=ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):'Browser-selected adapter'
+ program=gl.createProgram()
+ function shader(type,source){
+ const obj=gl.createShader(type)
+ gl.shaderSource(obj,source);gl.compileShader(obj)
+ if(!gl.getShaderParameter(obj,gl.COMPILE_STATUS))throw Error('Shader compilation failed')
+ gl.attachShader(program,obj)
+ }
+ shader(gl.VERTEX_SHADER,'attribute vec2 pos;void main(){gl_Position=vec4(pos,0.,1.);}')
+ shader(gl.FRAGMENT_SHADER,`precision highp float;
+ uniform float time;
+ void main(){
+ vec2 uv=(gl_FragCoord.xy-vec2(640.,360.))/360.;
+ vec3 col=vec3(.02,.03,.07);
+ for(int i=0;i<48;i++){
+ float z=fract(float(i)/48.+time*.13);
+ float a=atan(uv.y,uv.x)+z*3.+time*.4;
+ float d=abs(length(uv)-z*z*2.+.06*sin(a*6.+time)*z);
+ col+=vec3(.45+.4*cos(a),.6+.35*sin(a),.95)*.0015/(d+.002)*z;
+ }
+ gl_FragColor=vec4(col,1.);
+ }`)
+ gl.linkProgram(program)
+ if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error('WebGL error')
+ gl.useProgram(program)
+ const p=gl.getAttribLocation(program,'pos')
+ gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer())
+ gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW)
+ gl.enableVertexAttribArray(p);gl.vertexAttribPointer(p,2,gl.FLOAT,false,0,0)
+}
+$('gpuRun').onclick=()=>{
+ try{if(!program)prepare()}catch(e){releaseGraphics();$('fps').textContent=e.message;return}
+ const time=gl.getUniformLocation(program,'time')
+ scene.hidden=false
+ $('run').disabled=$('gpuRun').disabled=true
+ let start,frames=0
+ function frame(now){
+ start??=now
+ const seconds=(now-start)/1000
+ if(seconds>=10||gl.isContextLost()||document.hidden||$('testPanel').hidden){
+ const lost=gl.isContextLost();scene.hidden=true;releaseGraphics()
+
+ $('run').disabled=$('gpuRun').disabled=false
+ if(lost||document.hidden||$('testPanel').hidden){$('fps').textContent='Test interrupted';return}
+ const score=fmt(frames/seconds)+' FPS'
+ $('fps').textContent=score
+ logs.unshift(new Date().toLocaleString('en-US')+' · WebGL · '+score+' · '+$('renderer').textContent)
+ localStorage.setItem(historyKey,JSON.stringify(logs));historyList();return
+ }
+ gl.uniform1f(time,seconds);gl.drawArrays(gl.TRIANGLES,0,3)
+ frames++
+ $('fps').textContent='Running… '+Math.ceil(10-seconds)+' s'
+ requestAnimationFrame(frame)
+ }
+ requestAnimationFrame(frame)
+}</script></html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

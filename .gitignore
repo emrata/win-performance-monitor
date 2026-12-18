@@ -1,0 +1,14 @@
+# Local runtimes, third-party libraries, generated readers and preferences
+/runtime/
+/vendor/
+/node_modules/
+*.zip
+*.tmp
+*.log
+.env
+.env.*
+!.env.example
+.vs/
+.idea/
+Thumbs.db
+.DS_Store
