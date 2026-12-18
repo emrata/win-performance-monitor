@@ -97,10 +97,23 @@ html.networkView #powerOff{display:none}
 .graphics button{border-radius:9px;font-size:13px;padding:9px 13px}
 #list .graphics{margin:0;padding:14px 0}
 .noSensor{padding-bottom:14px}
+@media(max-width:740px){
+ html:has(#dashboard:not([hidden])){overflow-anchor:none}
+ #dashboard #cards footer{display:grid;grid-template-columns:1fr;gap:8px}
+ #dashboard .cpuReading{flex-wrap:nowrap}
+ #dashboard .fanLine b{white-space:nowrap}
+ #dashboard .graphics{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+ #dashboard .graphics>div{line-height:1.35}
+ #dashboard .graphics>div>div{min-height:2.7em}
+ #dashboard .graphics button{width:100%}
+}
+@media(max-width:415px){
+ #dashboard #gpuName{line-height:1.3;min-height:2.6em}
+}
 </style><section class="metrics">
 <article><small>Integrated GPU</small><h2>AMD Radeon</h2>
 <div class="gpuStats"><div><small data-hint="Activity of the busiest Radeon engine, sampled by Windows.">Usage</small><b id="amdLoad">—</b></div><div><small data-hint="GPU edge temperature reported directly by the AMD driver.">Temperature</small><b id="amdTemp">—</b></div></div></article>
-<article><small>Dedicated GPU</small><h2 id="gpuName">NVIDIA GeForce RTX 3050 Ti</h2>
+<article><small>Dedicated GPU</small><h2 id="gpuName">NVIDIA GeForce RTX 3050 Ti Laptop GPU</h2>
 <div class="gpuStats"><div><small data-hint="Time the NVIDIA GPU spent on graphics or compute tasks.">Usage</small><b id="gpuUsage">—</b></div><div><small data-hint="NVIDIA GPU core temperature. Readings pause when the GPU is idle.">Temperature</small><b id="gpuTemp">—</b></div><div><small data-hint="The hottest sensor on the NVIDIA chip, reported by LibreHardwareMonitor.">Hot spot</small><b id="zone">—</b></div></div><div class="graphics"><div><div>Automatic NVIDIA monitoring</div><p>Manual readings can wake the GPU.</p></div><button>Read manually · 60s</button></div></article>
 </section>
 </section><section id="inventory" hidden>
@@ -126,6 +139,12 @@ html.networkView #powerOff{display:none}
 </main>
 <script>
 const $=id=>document.getElementById(id)
+function setText(element,value){
+ if(element.textContent===value)return
+ const node=element.firstChild
+ if(node?.nodeType===Node.TEXT_NODE&&element.childNodes.length===1)node.data=value
+ else element.textContent=value
+}
 const networkView=location.hostname!=='127.0.0.1'&&location.hostname!=='localhost'
 if(networkView){
  document.documentElement.classList.add('networkView')
@@ -133,7 +152,7 @@ if(networkView){
  $('mode').title='Change the monitoring mode for all connected devices'
 }
 for(const [k,title,path] of [['cpu','Processor','M5 5H19V19H5Z M9 9H15V15H9Z M9 2V5 M15 2V5 M9 19V22 M15 19V22 M2 9H5 M2 15H5 M19 9H22 M19 15H22'],['ram','Memory','M2 6H22V17H2Z M6 10V13 M10 10V13 M14 10V13 M18 10V13 M5 17V20 M10 17V20 M15 17V20 M19 17V20']]){
-$('cards').insertAdjacentHTML('beforeend','<article><div class="row"><h2><i><svg width="23" height="23" stroke="currentColor" fill="none" stroke-width="1.7" viewBox="0 0 24 24"><path d="'+path+'"/></svg></i>'+title+'</h2><small>Last 60s</small></div><b id="'+k+'">—</b><canvas width="1000" height="290" id="'+k+'plot"></canvas><footer id="'+k+'info"></footer></article>')
+$('cards').insertAdjacentHTML('beforeend','<article><div class="row"><h2><i><svg width="23" height="23" stroke="currentColor" fill="none" stroke-width="1.7" viewBox="0 0 24 24"><path d="'+path+'"/></svg></i>'+title+'</h2><small>Last 60s</small></div><b id="'+k+'">—<em> %</em></b><canvas width="1000" height="290" id="'+k+'plot"></canvas><footer id="'+k+'info"></footer></article>')
 }
 const popup=document.createElement('div')
 popup.id='tooltip'
@@ -277,19 +296,19 @@ const response=await fetch('/stats',{headers:{'X-Visible':document.hidden?'0':'1
 const data=await response.json(),s=data.at(-1)
 if(rev!==revision)return
 cadence=Number(response.headers.get('X-Interval'))||2000
-if(!$('mode').disabled)$('mode').value=String(cadence)
+if(!$('mode').disabled&&$('mode').value!==String(cadence))$('mode').value=String(cadence)
 inventory()
 updateTest()
 if(!s)return; sensors(s)
 const label="Live - "+cadence/1000+"s";if($('status').textContent!==label)$('status').textContent=label;delete $('status').dataset.offline
-$('model').textContent=s.system+' '+s.arch+'　·　'+s.model
+setText($('model'),s.system+' '+s.arch+'　·　'+s.model)
 stat($('uptime'),0,'Uptime　'+Math.floor(s.up/3600)+' h '+Math.floor(s.up/60%60)+' min','Time since the system started.')
 stat($('cpuinfo'),0,s.threads+' logical processors','Threads Windows can run simultaneously.')
 stat($('cpuinfo'),1,'Peak '+fmt(Math.max(...data.map(x=>x.cpu)))+' %','Highest CPU load in the last minute.')
 stat($('raminfo'),0,fmt(s.used)+ ' of '+fmt(s.total)+' GiB','Physical memory in use compared with total installed memory available to Windows.')
 stat($('raminfo'),1,fmt(s.total-s.used)+' GiB free','Memory available for new tasks. One GiB equals 1024 MiB.')
 for(const k of ['cpu','ram']){
-$(k).innerHTML=fmt(s[k])+'<em> %</em>'
+const value=fmt(s[k]);if($(k).firstChild.data!==value)$(k).firstChild.data=value
 const canvas=$(k+'plot'),c=canvas.getContext('2d'),color=getComputedStyle(canvas).getPropertyValue('--c').trim()
 c.clearRect(0,0,1000,290);c.fillStyle='#30343c'
 for(let y=5;y<=285;y+=70)c.fillRect(0,y,1000,1)
@@ -458,7 +477,7 @@ const fanLines=['CPU fan','GPU fan'].map((name,index)=>{
 function updateFans(fans){
  for(const line of fanLines){
   const rpm=fans.find(f=>f.kind==='Cooling'&&f.name===line.name)?.value
-  line.value.textContent=Number.isFinite(rpm)?Math.round(rpm).toLocaleString('en-US')+' RPM':'Unavailable'
+  setText(line.value,Number.isFinite(rpm)?Math.round(rpm).toLocaleString('en-US')+' RPM':'Unavailable')
  }
 }
 updateFans([])
@@ -479,8 +498,8 @@ function graphicsStatus(until,mode,power){
  const seconds=Math.max(0,Math.ceil((until-Date.now())/1000))
  graphicsActive=mode==='auto'||seconds>0
  for(const bar of [nvHeader,nvControls]){
-  bar.firstChild.firstChild.textContent=mode==='auto'?'NVIDIA · Automatic monitoring':seconds?'Manual reading · '+seconds+' s':power===3?'NVIDIA · Asleep (D3)':power===0?'NVIDIA · Awake (D0) · Sensors paused':power>0?'NVIDIA · Low power':'NVIDIA · Power state unknown'
-  bar.lastChild.textContent=graphicsActive?'Stop reading':'Read manually · 60s'
+  setText(bar.firstChild.firstChild,mode==='auto'?'NVIDIA · Automatic monitoring':seconds?'Manual reading · '+seconds+' s':power===3?'NVIDIA · Asleep (D3)':power===0?'NVIDIA · Awake (D0) · Sensors paused':power>0?'NVIDIA · Low power':'NVIDIA · Power state unknown')
+  setText(bar.lastChild,graphicsActive?'Stop reading':'Read manually · 60s')
  }
 }
 function sensors(s){
@@ -488,12 +507,12 @@ function sensors(s){
  updateFans(s.thermal?.fans||[])
  const g=s.gpu||{},t=s.thermal||{}
  const temp=v=>Number.isFinite(v)?fmt(v)+' °C':'—'
- $('gpuUsage').textContent=Number.isFinite(g.usage)?g.usage+' %':'—'
- $('gpuName').textContent=g.name||'NVIDIA GeForce RTX 3050 Ti'
- $('amdTemp').textContent=temp(s.amd?.temp)
- $('amdLoad').textContent=Number.isFinite(s.amd?.load)?fmt(s.amd.load)+' %':'—'
- $('gpuTemp').textContent=temp(g.temp)
- $('cpuTemp').textContent=temp(t.cpuTemp)
- $('zone').textContent=temp(t.zone)
+ setText($('gpuUsage'),Number.isFinite(g.usage)?g.usage+' %':'—')
+ if(g.name)setText($('gpuName'),g.name)
+ setText($('amdTemp'),temp(s.amd?.temp))
+ setText($('amdLoad'),Number.isFinite(s.amd?.load)?fmt(s.amd.load)+' %':'—')
+ setText($('gpuTemp'),temp(g.temp))
+ setText($('cpuTemp'),temp(t.cpuTemp))
+ setText($('zone'),temp(t.zone))
 }
 </script></html>
