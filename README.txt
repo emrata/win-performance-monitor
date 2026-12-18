@@ -11,7 +11,7 @@ Running locally
 1. Run Start.cmd from the project directory without administrator privileges.
 2. Open http://127.0.0.1:5189 in your browser.
 3. For CPU temperature and ASUS fan speeds, run StartSensors.cmd and approve Reader.exe. Repeat after restarting the server. Keep the web server unprivileged.
-4. Press Ctrl+C in the server console to stop the server and disconnect the readers.
+4. Click the power icon next to the mode selector and confirm Stop monitor, or press Ctrl+C in the server console. Closing a browser tab alone leaves the server running. The power button is disabled during a test in that tab.
 
 Overview shows system usage, both graphics adapters, temperatures and fan speeds. Telemetry groups readings by device. The Tests tab stores benchmark history in this browser.
 The Live selector sets the sampling interval for the entire local server. Eco samples every 5 seconds, Normal every 2 seconds and Real-time every second. The server saves this choice in vendor/interval.txt.

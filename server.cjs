@@ -26,6 +26,13 @@ function sample(){
 sample();timer=setInterval(sample,interval)
 http.createServer((req,res)=>{
  if(req.headers.host!=='127.0.0.1:5189'){res.writeHead(403);return res.end()}
+ if(req.url==='/stop'){
+  if(req.method!=='POST'||req.headers.origin!=='http://127.0.0.1:5189'||req.headers['x-monitor-action']!=='stop'){
+   res.writeHead(403);return res.end()
+  }
+  res.writeHead(204,{'Connection':'close','Cache-Control':'no-store'})
+  return res.end(shutdown)
+ }
  if(req.url.startsWith('/mode/')){
   const n=Number(req.url.slice(6))
   if(req.method!=='POST'||req.headers.origin!=='http://127.0.0.1:5189'||![1000,2000,5000].includes(n)){res.writeHead(403);return res.end()}
@@ -76,14 +83,16 @@ require('node:net').createServer(socket=>{
  createInterface({input:socket}).on('line',ingest)
  socket.on('close',()=>{admin=null;startReader()})
 }).listen('\\\\.\\pipe\\PerformanceMonitorSensors5189')
-process.on('exit',()=>normal?.kill())
+
 startReader()
-let graphics=null,until=0,visibleAt=0,extra=[],updated=0
+let graphics=null,gpuQuery=null,until=0,visibleAt=0,extra=[],updated=0
 function graphicsRows(){return graphics&&Date.now()-updated<6500?extra:[]}
 function stopGraphics(){
  const old=graphics
  graphics=null;until=0;extra=[];gpu={};gpuTime=0
  old?.kill()
+ gpuQuery?.kill()
+ gpuQuery=null
 }
 function startGraphics(automatic=false){
  if(graphics)return
@@ -100,7 +109,8 @@ function startGraphics(automatic=false){
 }
 function poll(proc){
  if(proc!==graphics)return
- execFile(process.env.SystemRoot+'\\System32\\nvidia-smi.exe',['--query-gpu=name,temperature.gpu,utilization.gpu','--format=csv,noheader,nounits'],{windowsHide:true,timeout:3500},(err,out)=>{
+ const query=gpuQuery=execFile(process.env.SystemRoot+'\\System32\\nvidia-smi.exe',['--query-gpu=name,temperature.gpu,utilization.gpu','--format=csv,noheader,nounits'],{windowsHide:true,timeout:3500},(err,out)=>{
+ if(gpuQuery===query)gpuQuery=null
  if(proc!==graphics)return
  const [name,temp,usage]=(out||'').trim().split(/,\s*/)
  const core=type=>graphicsRows().find(x=>x.kind==='GpuNvidia'&&x.type===type&&x.name==='GPU Core')
@@ -111,7 +121,7 @@ function poll(proc){
  })
 }
 setInterval(()=>{if(graphics&&((until?Date.now()>=until:Date.now()-workAt>Math.max(6500,interval*2.3)||Date.now()-seen>6000)||Date.now()-visibleAt>interval+4000))stopGraphics()},500)
-process.on('exit',stopGraphics)
+
 
 let power=-1,seen=0,workAt=0,muted=false,watcher
 function watchPower(){
@@ -135,5 +145,14 @@ function watchPower(){
  })
 }
 watchPower()
-process.on('exit',()=>watcher?.kill())
-
+function shutdown(){
+ admin?.destroy()
+ process.exit(0)
+}
+process.on('SIGINT',shutdown)
+process.on('SIGTERM',shutdown)
+process.on('exit',()=>{
+ normal?.kill()
+ watcher?.kill()
+ stopGraphics()
+})

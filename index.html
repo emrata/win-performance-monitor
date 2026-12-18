@@ -50,7 +50,21 @@ article .fanLine b{margin:0 0 0 auto;font-size:19px;letter-spacing:-.4px;font-va
 .gpuStats{display:grid;grid-template-columns:1fr 1fr}
 .gpuStats>div+div{padding-left:16px;border-left:1px solid #343841}
 @media(max-width:680px){.metrics{grid-template-columns:1fr}.metrics b{font-size:26px}.mode #status{font-size:12px}.gpuStats>div+div{padding-left:10px}}
-</style><header><nav><strong><svg width="37" height="37" viewBox="0 0 40 40"><rect width="40" height="40" rx="12" fill="#bafa65"/><path d="M5 21H13L17 9L23 31L27 18L30 21H35" stroke="#101509" stroke-width="3" stroke-linejoin="round" fill="none"/></svg>Performance Monitor</strong><div id="sections"><a href="#overview"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 19V5m0 14h18M7 15v-4m6 4V4m6 11V8"/></svg>Overview</a><a href="#telemetry"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="3"/><path d="M8 21h8m-4-4v4M5 10h3l2-4 3 8 2-4h4"/></svg>Telemetry</a><a href="#tests"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 18a10 10 0 1 1 18 0H3Z M12 14l5-6 M5 12h1m6-7v1m6 6h1"/><circle cx="12" cy="14" r="1.5"/></svg>Tests</a></div><div class="mode"><span id="status" role="status" data-offline>Connecting</span><div class="modeButton"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="1" y="10" width="4" height="6" rx="1"/><rect x="7" y="6" width="4" height="10" rx="1"/><rect x="13" y="2" width="4" height="14" rx="1"/></svg><select id="mode" aria-label="Monitoring mode"><option value="5000">Eco</option><option value="2000" selected>Normal</option><option value="1000">Real-time</option></select></div></div></nav></header>
+</style><header><nav><strong><svg width="37" height="37" viewBox="0 0 40 40"><rect width="40" height="40" rx="12" fill="#bafa65"/><path d="M5 21H13L17 9L23 31L27 18L30 21H35" stroke="#101509" stroke-width="3" stroke-linejoin="round" fill="none"/></svg>Performance Monitor</strong><div id="sections"><a href="#overview"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 19V5m0 14h18M7 15v-4m6 4V4m6 11V8"/></svg>Overview</a><a href="#telemetry"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="3"/><path d="M8 21h8m-4-4v4M5 10h3l2-4 3 8 2-4h4"/></svg>Telemetry</a><a href="#tests"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 18a10 10 0 1 1 18 0H3Z M12 14l5-6 M5 12h1m6-7v1m6 6h1"/><circle cx="12" cy="14" r="1.5"/></svg>Tests</a></div><div class="mode"><span id="status" role="status" data-offline>Connecting</span><div class="modeButton"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="1" y="10" width="4" height="6" rx="1"/><rect x="7" y="6" width="4" height="10" rx="1"/><rect x="13" y="2" width="4" height="14" rx="1"/></svg><select id="mode" aria-label="Monitoring mode"><option value="5000">Eco</option><option value="2000" selected>Normal</option><option value="1000">Real-time</option></select></div><button id="powerOff" title="Stop monitor" aria-label="Stop monitor"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v10M6.5 5.5a9 9 0 1 0 11 0"/></svg></button></div></nav></header>
+<style>
+#powerOff{display:grid;place-items:center;width:37px;height:37px;padding:0;border:1px solid #63373e;background:#2c1c22;color:#ff9098;border-radius:11px}
+#powerOff:hover,#confirmStop{background:#ff8991;color:#240c12}
+#shutdown{width:min(420px,92vw);padding:26px;border-radius:18px;border:1px solid #383e48;color:#f5f6fa;background:#16191f}
+#shutdown::backdrop{background:#050609bc;backdrop-filter:blur(4px)}
+#shutdown p{margin:16px 0 22px}
+#shutdown .actions{display:flex;justify-content:flex-end;gap:12px}
+#shutdown button{padding:10px 16px}
+#cancelStop{background:#2b3038;color:white}
+@media(max-width:520px){nav .mode{flex:1;justify-content:flex-end}#powerOff{width:33px;height:33px}}
+</style>
+<dialog id="shutdown" aria-labelledby="stopTitle"><h2 id="stopTitle">Stop Performance Monitor?</h2>
+<p id="stopText">This stops the local server and sensor readers for all tabs. To start again, run Start.cmd and StartSensors.cmd.</p>
+<div class="actions"><button id="cancelStop" autofocus>Cancel</button><button id="confirmStop">Stop monitor</button></div></dialog>
 <main><section id="dashboard"><div class="row"><div><h1>System overview</h1><small id="model"></small></div><small id="uptime"></small></div>
 <div class="grid" id="cards"></div>
 <style>
@@ -214,6 +228,31 @@ function explain(x){
 }
 let lastLayout=''
 const fmt=x=>x.toFixed(1)
+let stopped=false
+const dialog=$('shutdown')
+$('powerOff').onclick=()=>dialog.showModal()
+$('cancelStop').onclick=()=>dialog.close()
+dialog.oncancel=e=>{if(stopped||$('confirmStop').disabled)e.preventDefault()}
+$('confirmStop').onclick=async()=>{
+ if(stopped){location.reload();return}
+ $('confirmStop').disabled=$('cancelStop').disabled=true
+ try{
+  const res=await fetch('/stop',{method:'POST',headers:{'X-Monitor-Action':'stop'},signal:AbortSignal.timeout(5000)})
+  if(res.status!==204)throw Error()
+  stopped=true
+  revision++
+  clearTimeout(refreshTimer)
+  $('status').textContent='Stopped'
+  $('status').dataset.offline=''
+  $('stopTitle').textContent='Monitor stopped'
+  $('stopText').textContent='Run Start.cmd to start the server, then StartSensors.cmd for advanced readings. Reload this page once the server is running.'
+  $('cancelStop').hidden=true
+  $('confirmStop').textContent='Reload page'
+ }catch{
+  $('stopText').textContent='Could not confirm shutdown. Check the server console or press Ctrl+C there to stop it.'
+  $('cancelStop').disabled=false
+ }finally{$('confirmStop').disabled=false}
+}
 let cadence=2000,refreshTimer,revision=0
 $('mode').onchange=async()=>{
  const n=Number($('mode').value)
@@ -225,7 +264,7 @@ $('mode').onchange=async()=>{
  }catch{$('mode').value=String(cadence);$('status').dataset.offline="";$('status').textContent='Offline'}
  finally{$('mode').disabled=false;clearTimeout(refreshTimer);refresh()}
 }
-async function refresh(){
+async function refresh(){if(stopped)return
 const rev=++revision
 try{
 const response=await fetch('/stats',{headers:{'X-Visible':document.hidden?'0':'1'},signal:AbortSignal.timeout(3000)})
@@ -254,7 +293,7 @@ c.lineTo(992,290);c.lineTo(start,290)
 const g=c.createLinearGradient(0,0,0,290);g.addColorStop(0,color+'66');g.addColorStop(1,color+'05');c.fillStyle=g;c.fill()
 c.beginPath();c.arc(992,285-s[k]*2.8,7,0,7);c.fillStyle=color;c.fill()
 }
-}catch{$('status').dataset.offline="";$('status').textContent='Offline'}finally{if(rev===revision)refreshTimer=setTimeout(refresh,cadence)}
+}catch{if(rev===revision&&!stopped){$('status').dataset.offline="";$('status').textContent='Offline'}}finally{if(rev===revision)refreshTimer=setTimeout(refresh,cadence)}
 }
 refresh()
 // Import history from the original Spanish version without losing saved results.
@@ -281,11 +320,11 @@ postMessage([n*1000/(performance.now()-start),primes])
 }
 $('run').onclick=()=>{
 const url=URL.createObjectURL(new Blob(['('+benchmark+')()'],{type:'text/javascript'})),w=new Worker(url)
-$('gpuRun').disabled=$('run').disabled=true
+$('powerOff').disabled=$('gpuRun').disabled=$('run').disabled=true
 let t=10
 $('run').textContent='Running… 10 s'
 const timer=setInterval(()=>$('run').textContent='Running… '+Math.max(0,--t)+' s',1000)
-function finish(){clearInterval(timer);w.terminate();URL.revokeObjectURL(url);$('gpuRun').disabled=$('run').disabled=false;$('run').textContent='▶　Run again'}
+function finish(){clearInterval(timer);w.terminate();URL.revokeObjectURL(url);$('powerOff').disabled=$('gpuRun').disabled=$('run').disabled=false;$('run').textContent='▶　Run again'}
 w.onerror=()=>{finish();$('result').textContent='Test failed'}
 w.onmessage=({data})=>{
 finish()
@@ -474,7 +513,7 @@ $('gpuRun').onclick=()=>{
  try{if(!program)prepare()}catch(e){releaseGraphics();$('fps').textContent=e.message;return}
  const time=gl.getUniformLocation(program,'time')
  scene.hidden=false
- $('run').disabled=$('gpuRun').disabled=true
+ $('powerOff').disabled=$('run').disabled=$('gpuRun').disabled=true
  let start,frames=0
  function frame(now){
  start??=now
@@ -482,7 +521,7 @@ $('gpuRun').onclick=()=>{
  if(seconds>=10||gl.isContextLost()||document.hidden||$('testPanel').hidden){
  const lost=gl.isContextLost();scene.hidden=true;releaseGraphics()
 
- $('run').disabled=$('gpuRun').disabled=false
+ $('powerOff').disabled=$('run').disabled=$('gpuRun').disabled=false
  if(lost||document.hidden||$('testPanel').hidden){$('fps').textContent='Test interrupted';return}
  const score=fmt(frames/seconds)+' FPS'
  $('fps').textContent=score
@@ -496,19 +535,3 @@ $('gpuRun').onclick=()=>{
  }
  requestAnimationFrame(frame)
 }</script></html>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
