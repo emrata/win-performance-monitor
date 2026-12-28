@@ -9,7 +9,7 @@ class Reader {
   try{
    h.Update();
    foreach(var s in h.Sensors) if(s.Value.HasValue && !float.IsNaN(s.Value.Value) && !float.IsInfinity(s.Value.Value))
-     rows.Add(new {device=h.Name,kind=h.HardwareType.ToString(),name=s.Name,type=s.SensorType.ToString(),value=s.Value.Value});
+     rows.Add(new {device=h.Name,kind=h.HardwareType.ToString(),hardwareId=h.Identifier.ToString(),name=s.Name,type=s.SensorType.ToString(),value=s.Value.Value});
    foreach(var child in h.SubHardware) Read(child);
   }catch(Exception e){Console.Error.WriteLine(e.Message);}
  }

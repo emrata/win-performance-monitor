@@ -17,7 +17,7 @@ function allowRequest(req,lan,port){
  const entry=lan.find(e=>host===e.address+':'+port)
  if(!entry||!privateAddress(remote))return false
  if((number(remote)&number(entry.mask))!==(number(entry.address)&number(entry.mask)))return false
- if(req.method==='GET')return ['/','/stats','/sensors','/tests/status'].includes(req.url)
+ if(req.method==='GET')return ['/','/stats','/sensors','/tests/status','/specs','/specs?refresh=1','/specs.js'].includes(req.url)
  return req.method==='POST'&&['/graphics/start','/graphics/stop','/tests/cpu','/tests/gpu','/mode/1000','/mode/2000','/mode/5000'].includes(req.url)
 }
 module.exports={lanAddresses,allowRequest}

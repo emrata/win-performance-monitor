@@ -26,7 +26,7 @@ article .fanLine b{margin:0 0 0 auto;font-size:19px;letter-spacing:-.4px;font-va
 #cards article{display:flex;flex-direction:column;min-width:0}
 #cards canvas{flex:1 0 auto}
 @media(max-width:400px){article .fanLine b{font-size:16px}.fanLine{gap:6px}}
-@media(max-width:970px){nav{display:flex;height:auto;flex-wrap:wrap;padding:16px 0 0;gap:10px}#sections{order:3;width:100%;height:46px;gap:12px}#sections a{flex:1;text-align:center}}
+@media(max-width:1100px){nav{display:flex;height:auto;flex-wrap:wrap;padding:16px 0 0;gap:10px}#sections{order:3;width:100%;height:46px;gap:12px}#sections a{flex:1;text-align:center}}
 </style><style>
 .mode{--tone:#75b9ff;display:flex;align-items:center;justify-self:end;gap:15px;white-space:nowrap}
 .mode:has(option[value="5000"]:checked){--tone:#74e79d}
@@ -50,7 +50,7 @@ article .fanLine b{margin:0 0 0 auto;font-size:19px;letter-spacing:-.4px;font-va
 .gpuStats{display:grid;grid-template-columns:1fr 1fr}
 .gpuStats>div+div{padding-left:16px;border-left:1px solid #343841}
 @media(max-width:680px){.metrics{grid-template-columns:1fr}.metrics b{font-size:26px}.mode #status{font-size:12px}.gpuStats>div+div{padding-left:10px}}
-</style><header><nav><strong><svg width="37" height="37" viewBox="0 0 40 40"><rect width="40" height="40" rx="12" fill="#bafa65"/><path d="M5 21H13L17 9L23 31L27 18L30 21H35" stroke="#101509" stroke-width="3" stroke-linejoin="round" fill="none"/></svg>Performance Monitor</strong><div id="sections"><a href="#overview"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 19V5m0 14h18M7 15v-4m6 4V4m6 11V8"/></svg>Overview</a><a href="#telemetry"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="3"/><path d="M8 21h8m-4-4v4M5 10h3l2-4 3 8 2-4h4"/></svg>Telemetry</a><a href="#tests"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 18a10 10 0 1 1 18 0H3Z M12 14l5-6 M5 12h1m6-7v1m6 6h1"/><circle cx="12" cy="14" r="1.5"/></svg>Tests</a></div><div class="mode"><span id="status" role="status" data-offline>Connecting</span><div class="modeButton"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="1" y="10" width="4" height="6" rx="1"/><rect x="7" y="6" width="4" height="10" rx="1"/><rect x="13" y="2" width="4" height="14" rx="1"/></svg><select id="mode" aria-label="Monitoring mode"><option value="5000">Eco</option><option value="2000" selected>Normal</option><option value="1000">Real-time</option></select></div><button id="powerOff" title="Stop monitor" aria-label="Stop monitor"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v10M6.5 5.5a9 9 0 1 0 11 0"/></svg></button></div></nav></header>
+</style><header><nav><strong><svg width="37" height="37" viewBox="0 0 40 40"><rect width="40" height="40" rx="12" fill="#bafa65"/><path d="M5 21H13L17 9L23 31L27 18L30 21H35" stroke="#101509" stroke-width="3" stroke-linejoin="round" fill="none"/></svg>Performance Monitor</strong><div id="sections"><a href="#overview"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 19V5m0 14h18M7 15v-4m6 4V4m6 11V8"/></svg>Overview</a><a href="#telemetry"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="3"/><path d="M8 21h8m-4-4v4M5 10h3l2-4 3 8 2-4h4"/></svg>Telemetry</a><a href="#specs"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Specs</a><a href="#tests"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 18a10 10 0 1 1 18 0H3Z M12 14l5-6 M5 12h1m6-7v1m6 6h1"/><circle cx="12" cy="14" r="1.5"/></svg>Tests</a></div><div class="mode"><span id="status" role="status" data-offline>Connecting</span><div class="modeButton"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="1" y="10" width="4" height="6" rx="1"/><rect x="7" y="6" width="4" height="10" rx="1"/><rect x="13" y="2" width="4" height="14" rx="1"/></svg><select id="mode" aria-label="Monitoring mode"><option value="5000">Eco</option><option value="2000" selected>Normal</option><option value="1000">Real-time</option></select></div><button id="powerOff" title="Stop monitor" aria-label="Stop monitor"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v10M6.5 5.5a9 9 0 1 0 11 0"/></svg></button></div></nav></header>
 <style>
 #powerOff{display:grid;place-items:center;width:37px;height:37px;padding:0;border:1px solid #63373e;background:#2c1c22;color:#ff9098;border-radius:11px}
 #powerOff:hover,#confirmStop{background:#ff8991;color:#240c12}
@@ -83,18 +83,21 @@ html.networkView #powerOff{display:none}
 .cpuReading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .cpuThermal{text-align:right}
 #cpuTemp{font-size:29px;letter-spacing:-1px;margin:2px 0 0}
-.gpuStats:has(#zone){grid-template-columns:0.85fr 1.2fr 1fr}
-.metrics article{container-type:inline-size}
+.gpuStats:has(.hotspot){grid-template-columns:0.85fr 1.2fr 1fr}
+.metrics article{container-type:inline-size;min-width:0}
+.metrics:has(>article:only-of-type){grid-template-columns:minmax(0,1fr)}
+.gpuName{overflow-wrap:anywhere}
 .gpuStats b{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:clamp(22px,6.3cqi,32px)}
 @container(max-width:415px){
- .gpuStats:has(#zone){grid-template-columns:1fr 1fr}
- .gpuStats>div:has(#zone){grid-column:1/-1;border-left:none;border-top:1px solid #343841;padding:0;display:flex;align-items:center;justify-content:space-between}
+ .gpuStats:has(.hotspot){grid-template-columns:1fr 1fr}
+ .gpuStats>.hotspot{grid-column:1/-1;border-left:none;border-top:1px solid #343841;padding:0;display:flex;align-items:center;justify-content:space-between}
 }
 @media(max-width:740px){.metrics{grid-template-columns:1fr}}
 @media(max-width:420px){#cpu{font-size:42px}#cpuTemp{font-size:24px}.cpuThermal small{font-size:12px}}
 .graphics p{margin:3px 0 0;font-size:12px}
 .graphics>div{flex:1 1 165px;font-size:13px}
 .graphics button{border-radius:9px;font-size:13px;padding:9px 13px}
+.graphics[hidden]{display:none!important}
 #list .graphics{margin:0;padding:14px 0}
 .noSensor{padding-bottom:14px}
 @media(max-width:740px){
@@ -108,14 +111,10 @@ html.networkView #powerOff{display:none}
  #dashboard .graphics button{width:100%}
 }
 @media(max-width:415px){
- #dashboard #gpuName{line-height:1.3;min-height:2.6em}
+ #dashboard .gpuName{line-height:1.3;min-height:2.6em}
 }
-</style><section class="metrics">
-<article><small>Integrated GPU</small><h2>AMD Radeon</h2>
-<div class="gpuStats"><div><small data-hint="Activity of the busiest Radeon engine, sampled by Windows.">Usage</small><b id="amdLoad">—</b></div><div><small data-hint="GPU edge temperature reported directly by the AMD driver.">Temperature</small><b id="amdTemp">—</b></div></div></article>
-<article><small>Dedicated GPU</small><h2 id="gpuName">NVIDIA GeForce RTX 3050 Ti Laptop GPU</h2>
-<div class="gpuStats"><div><small data-hint="Time the NVIDIA GPU spent on graphics or compute tasks.">Usage</small><b id="gpuUsage">—</b></div><div><small data-hint="NVIDIA GPU core temperature. Readings pause when the GPU is idle.">Temperature</small><b id="gpuTemp">—</b></div><div><small data-hint="The hottest sensor on the NVIDIA chip, reported by LibreHardwareMonitor.">Hot spot</small><b id="zone">—</b></div></div><div class="graphics"><div><div>Automatic NVIDIA monitoring</div><p>Manual readings can wake the GPU.</p></div><button>Read manually · 60s</button></div></article>
-</section>
+</style><p id="gpuEmpty">Detecting graphics adapters…</p>
+<section class="metrics" id="gpuCards"></section>
 </section><section id="inventory" hidden>
 <h1>Telemetry</h1><p id="reading">Reading sensors…</p>
 <p>Expand a component to see its readings. Hover over ⓘ for details and manufacturer limits.</p>
@@ -133,10 +132,46 @@ html.networkView #powerOff{display:none}
 #list summary .qty{margin-left:auto;background:#232932;color:#c9d0dc;padding:4px 10px;border-radius:12px;font-size:13px}
 #list .row{padding:11px 0;border-top:1px solid #292e36;font-variant-numeric:tabular-nums}
 #list .row>span:last-child{white-space:nowrap;color:var(--lime)}
-@media(max-width:480px){#sections{gap:2px}#sections a{padding:0 2px;gap:5px;font-size:13px}#sections svg{width:15px}#list details{padding:0 13px}#list .row{font-size:13px}}</style></section><section id="testPanel" hidden><h1>Performance tests</h1><aside><div><h2>CPU test</h2><p>Calculate prime numbers on one thread of the monitored PC for 10 seconds.<br>Close other applications for more consistent results.</p><div id="result" aria-live="polite"></div></div><button id="run">▶　Start test</button></aside>
+@media(max-width:480px){#sections{gap:2px}#sections a{padding:0 2px;gap:3px;font-size:12px}#sections svg{width:14px;flex:none}#list details{padding:0 13px}#list .row{font-size:13px}}</style></section><section id="specPanel" hidden>
+<div class="specHeading">
+ <div><h1>System specs</h1><p>Hardware details from the monitored PC.</p></div>
+ <button id="specRefresh" type="button">Refresh specs</button>
+</div>
+<p id="specStatus" role="status">Loading hardware information…</p>
+<div id="specContent"></div>
+<style>
+.specHeading{display:flex;align-items:center;justify-content:space-between;gap:16px}
+#specRefresh{background:#242b33;border:1px solid #3c4650;color:#e3eaf3;padding:10px 15px;font-size:13px}
+#specRefresh:focus-visible,.specSource:focus-visible{outline:2px solid var(--lime);outline-offset:3px}
+#specStatus{font-size:13px;margin:12px 0 20px}
+.specIdentity{padding:23px 26px;background:linear-gradient(110deg,#202a1b,#14171c 70%);border-color:#3a4631;margin-bottom:20px;overflow-wrap:anywhere}
+.specEyebrow{color:var(--lime);font-weight:600;letter-spacing:.03em}
+.specIdentity h2{display:block;font-size:clamp(23px,3vw,34px);letter-spacing:-.7px;margin:8px 0}
+.specIdentity p{margin:0}
+.specGrid,.specInsights{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.specInsights{margin-top:20px}
+.specCard{min-width:0;padding:22px;display:flex;flex-direction:column}
+.specCard h2{color:#eef2f8}
+.specDescription{margin:7px 0 15px}
+.specItem{padding:13px 0 0;margin-top:3px;border-top:1px solid #2b3038}
+.specItem+.specItem{margin-top:14px}
+.specItem h3{margin:0 0 8px;font-size:15px;line-height:1.45;overflow-wrap:anywhere}
+.specRows{margin:0}
+.specRows>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:12px;padding:8px 0;border-bottom:1px solid #262c34}
+.specRows>div:last-child{border-bottom:0}
+.specRows dt{color:var(--muted);font-size:13px;line-height:1.45}
+.specRows dd{margin:0;color:#e3eaf3;text-align:right;font-size:14px;font-weight:600;overflow-wrap:anywhere;line-height:1.45;font-variant-numeric:tabular-nums}
+.specNote,.specEmpty{font-size:13px;margin-top:10px}
+.specSource{color:var(--lime);display:inline-block;margin-top:15px;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+@media(max-width:740px){.specGrid,.specInsights{grid-template-columns:1fr}.specCard{padding:17px}.specIdentity{padding:18px}.specHeading{align-items:flex-start}}
+@media(max-width:385px){.specHeading{flex-direction:column;gap:8px}.specRows>div{gap:8px}}
+</style>
+</section>
+<section id="testPanel" hidden><h1>Performance tests</h1><aside><div><h2>CPU test</h2><p>Calculate prime numbers on one thread of the monitored PC for 10 seconds.<br>Close other applications for more consistent results.</p><div id="result" aria-live="polite"></div></div><button id="run">▶　Start test</button></aside>
 <aside id="gpuTest"><div><h2>Graphics test</h2><p>Hardware-accelerated WebGL on the monitored PC · 1280 × 720 · 10 seconds<br>Measures completed render passes per second.</p><small id="renderer"></small><div id="fps" aria-live="polite"></div></div><button id="gpuRun">▶　Test GPU</button></aside>
 <details><summary id="count"></summary><div id="records"></div></details></section>
 </main>
+<script src="/specs.js"></script>
 <script>
 const $=id=>document.getElementById(id)
 function setText(element,value){
@@ -297,9 +332,10 @@ const data=await response.json(),s=data.at(-1)
 if(rev!==revision)return
 cadence=Number(response.headers.get('X-Interval'))||2000
 if(!$('mode').disabled&&$('mode').value!==String(cadence))$('mode').value=String(cadence)
+if(s)sensors(s)
 inventory()
 updateTest()
-if(!s)return; sensors(s)
+if(!s)return
 const label="Live - "+cadence/1000+"s";if($('status').textContent!==label)$('status').textContent=label;delete $('status').dataset.offline
 setText($('model'),s.system+' '+s.arch+'　·　'+s.model)
 stat($('uptime'),0,'Uptime　'+Math.floor(s.up/3600)+' h '+Math.floor(s.up/60%60)+' min','Time since the system started.')
@@ -382,9 +418,9 @@ async function startTest(type){
 $('run').onclick=()=>startTest('cpu')
 $('gpuRun').onclick=()=>startTest('gpu')
 const units={Temperature:'°C',Power:'W',Clock:'MHz',Load:'%',Level:'%',SmallData:'MB',Data:'GB',Voltage:'V',Current:'A',Energy:'mWh',TimeSpan:'s',Throughput:'B/s',Fan:'RPM',Factor:'×'}
-const names={Cpu:'Processor',GpuAmd:'AMD graphics',GpuNvidia:'NVIDIA graphics',Memory:'Memory',Storage:'Storage',Battery:'Battery',Cooling:'Fans',Motherboard:'Motherboard',GpuIntel:'Intel graphics'}
-const nvHeader=document.querySelector('.graphics')
-const nvControls=nvHeader.cloneNode(true)
+const names={Cpu:'Processor',GpuAmd:'AMD graphics',GpuNvidia:'NVIDIA graphics',Memory:'Memory',Storage:'Storage',Battery:'Battery',Cooling:'Fans',Motherboard:'Motherboard',GpuIntel:'Intel graphics',Gpu:'Graphics'}
+let gpuModels=[],graphicsActive=false,graphicsUntil=0,graphicsMode='idle'
+const gpuViews=new Map()
 const componentViews=new Map()
 let loadingSensors=false
 async function inventory(){
@@ -394,16 +430,17 @@ async function inventory(){
   const response=await fetch('/sensors',{signal:AbortSignal.timeout(3000)})
   if(!response.ok)throw Error('Sensors unavailable')
   const data=await response.json()
-  const groups=new Map([['nvidia',[]]])
+  const groups=new Map(gpuModels.map(gpu=>['gpu:'+gpu.id,[]]))
   for(const x of data){
-   const id=x.kind==='GpuNvidia'?'nvidia':JSON.stringify([x.kind,x.device])
+   const id=x.adapterId?'gpu:'+x.adapterId:JSON.stringify([x.kind,x.hardwareId||x.device])
    if(!groups.has(id))groups.set(id,[])
    groups.get(id).push(x)
   }
   $('reading').textContent=data.length?groups.size+' components · '+data.length+' readings · Every '+cadence/1000+'s':'No recent readings'
   const format=x=>x.value.toLocaleString('en-US',{maximumFractionDigits:3})+' '+(x.name==='Power On Hours'?'h':x.name==='Fullscreen FPS'?'FPS':units[x.type]||'')
   for(const [id,items] of groups){
-   const {kind,device}=items[0]||{kind:'GpuNvidia',device:'NVIDIA GeForce RTX 3050 Ti Laptop GPU'}
+   const adapter=gpuModels.find(gpu=>'gpu:'+gpu.id===id)
+   const {kind,device}=items[0]||{kind:({4318:'GpuNvidia',4098:'GpuAmd',32902:'GpuIntel'})[adapter?.vendor]||'Gpu',device:adapter?.name||'Graphics adapter'}
    let view=componentViews.get(id)
    if(!view){
     const group=document.createElement('details'),head=document.createElement('summary')
@@ -412,10 +449,12 @@ async function inventory(){
     label.append(subtitle);qty.className='qty';head.append(label,qty);group.append(head)
     const empty=document.createElement('p');empty.className='noSensor'
     empty.textContent='No readings available.'
-    if(id==='nvidia'){group.append(nvControls);empty.textContent='No readings available. Monitoring starts automatically when the GPU is busy.'}
+    const control=adapter?makeGraphicsControl():null
+    if(control){group.append(control);empty.textContent='No detailed readings are available. Windows activity counters may remain available.'}
     group.append(empty);$('list').append(group)
-    view={group,subtitle,qty,empty,rows:new Map()};componentViews.set(id,view)
+    view={group,subtitle,qty,empty,control,rows:new Map()};componentViews.set(id,view)
    }
+   if(adapter&&view.control)updateGraphicsControl(view.control,adapter)
    if(view.subtitle.textContent!==device)view.subtitle.textContent=device
    if(view.qty.textContent!==String(items.length))view.qty.textContent=String(items.length)
    view.empty.hidden=view.rows.size>0||items.length>0
@@ -436,6 +475,7 @@ async function inventory(){
    for(const [key,row] of view.rows)if(!seen.has(key))row.lastChild.textContent='Unavailable'
   }
   for(const [id,view] of componentViews)if(!groups.has(id)){
+   if(id.startsWith('gpu:')){view.group.remove();componentViews.delete(id);continue}
    view.qty.textContent='0'
    view.empty.hidden=view.rows.size>0
    for(const row of view.rows.values())row.lastChild.textContent='Unavailable'
@@ -446,12 +486,14 @@ async function inventory(){
 
 let currentSection
 function switchSection(){
- const current=location.hash==='#telemetry'?'#telemetry':['#tests','#pruebas'].includes(location.hash)?'#tests':'#overview'
+ const current=['#telemetry','#specs','#tests'].includes(location.hash)?location.hash:location.hash==='#pruebas'?'#tests':'#overview'
  if(current===currentSection)return
  currentSection=current
  $('dashboard').hidden=current!=='#overview'
  $('testPanel').hidden=current!=='#tests'
  $('inventory').hidden=current!=='#telemetry'
+ $('specPanel').hidden=current!=='#specs'
+ if(current==='#specs')specsView.load()
  inventory()
  popup.hidden=true
  document.querySelectorAll('#sections a').forEach(a=>{
@@ -462,57 +504,102 @@ function switchSection(){
 }
 addEventListener('hashchange',switchSection)
 switchSection()
-const fanLines=['CPU fan','GPU fan'].map((name,index)=>{
+function makeFanLine(name){
  const card=document.createElement('div')
  card.className='fanLine'
  card.innerHTML='<svg aria-hidden="true" viewBox="-24 -24 48 48"><circle r="22" fill="none" stroke="currentColor" opacity=".24"/><circle r="3"/>'+[0,90,180,270].map(a=>'<path transform="rotate('+a+')" d="M-3 -5 Q-11 -18 2 -19 Q15 -17 7 -12 Q3 -10 3 -5Z"/>').join('')+'</svg><small></small><b></b>'
-
- const label=card.querySelector('small')
+ const label=card.querySelector('small'),value=card.querySelector('b')
  label.textContent=name
- help(label,'ASUS fan speed in revolutions per minute. Both fans can cool shared components. Zero means stopped. Unavailable means no reading was returned.')
- if(index===0)$('cpuinfo').after(card)
- else nvHeader.before(card)
- return {name,value:card.querySelector('b')}
-})
-function updateFans(fans){
- for(const line of fanLines){
-  const rpm=fans.find(f=>f.kind==='Cooling'&&f.name===line.name)?.value
-  setText(line.value,Number.isFinite(rpm)?Math.round(rpm).toLocaleString('en-US')+' RPM':'Unavailable')
- }
+ help(label,'Fan speed in revolutions per minute. Zero means stopped. Unavailable means the hardware or driver did not provide a reading.')
+ return {card,value}
 }
-updateFans([])
-let graphicsActive=false
+function setFan(line,rpm){
+ setText(line.value,Number.isFinite(rpm)?Math.round(rpm).toLocaleString('en-US')+' RPM':'Unavailable')
+}
+const cpuFanLine=makeFanLine('CPU fan')
+$('cpuinfo').after(cpuFanLine.card)
+setFan(cpuFanLine,null)
+
 async function graphicsAction(action){
  const r=await fetch('/graphics/'+action,{method:'POST',keepalive:true})
  if(!r.ok)throw Error('GPU')
 }
-for(const btn of [nvHeader.lastChild,nvControls.lastChild]){
+function makeGraphicsControl(){
+ const bar=document.createElement('div')
+ bar.className='graphics'
+ bar.innerHTML='<div><div>Detecting graphics activity…</div><p>Manual readings can wake graphics adapters.</p></div><button>Read manually · 60s</button>'
+ const btn=bar.lastChild
  btn.onclick=async()=>{
- btn.disabled=true
- try{await graphicsAction(graphicsActive?'stop':'start')}
- catch{btn.textContent='Error · Retry'}
- finally{btn.disabled=false}
+  btn.disabled=true
+  try{await graphicsAction(graphicsActive?'stop':'start')}
+  catch{setText(btn,'Error · Retry')}
+  finally{btn.disabled=false}
  }
+ return bar
 }
-function graphicsStatus(until,mode,power){
- const seconds=Math.max(0,Math.ceil((until-Date.now())/1000))
- graphicsActive=mode==='auto'||seconds>0
- for(const bar of [nvHeader,nvControls]){
-  setText(bar.firstChild.firstChild,mode==='auto'?'NVIDIA · Automatic monitoring':seconds?'Manual reading · '+seconds+' s':power===3?'NVIDIA · Asleep (D3)':power===0?'NVIDIA · Awake (D0) · Sensors paused':power>0?'NVIDIA · Low power':'NVIDIA · Power state unknown')
-  setText(bar.lastChild,graphicsActive?'Stop reading':'Read manually · 60s')
+function showGraphicsControl(adapter){
+ return adapter.kind!=='Integrated'||!gpuModels.some(gpu=>gpu.kind!=='Integrated')
+}
+function updateGraphicsControl(bar,adapter){
+ bar.hidden=!showGraphicsControl(adapter)
+ const seconds=Math.max(0,Math.ceil((graphicsUntil-Date.now())/1000))
+ setText(bar.firstChild.firstChild,graphicsMode==='auto'?'Automatic monitoring':seconds?'Manual reading · '+seconds+' s':adapter.power===3?'Asleep (D3)':adapter.power===0?'Awake (D0) · Detailed sensors paused':adapter.power>0?'Low power':'Power state unknown')
+ setText(bar.lastChild,graphicsActive?'Stop reading':'Read manually · 60s')
+}
+function makeGpuCard(adapter){
+ const article=document.createElement('article')
+ const category=document.createElement('small'),title=document.createElement('h2')
+ title.className='gpuName'
+ category.textContent=adapter.kind==='Unspecified'?'Graphics adapter':adapter.kind+' GPU'
+ title.textContent=adapter.name
+ article.append(category,title)
+ const stats=document.createElement('div')
+ stats.className='gpuStats'
+ function metric(label,tip,className=''){
+  const group=document.createElement('div'),name=document.createElement('small'),value=document.createElement('b')
+  group.className=className;name.textContent=label;value.textContent='—'
+  help(name,tip);group.append(name,value);stats.append(group)
+  return value
  }
+ const usage=metric('Usage','Activity of the busiest graphics engine, or the utilization reported by the NVIDIA driver when detailed readings are active.')
+ const temp=metric('Temperature','Core or edge temperature reported by the graphics driver or hardware sensor.')
+ const hotspot=adapter.kind!=='Integrated'&&[0x1002,0x10de].includes(adapter.vendor)
+  ?metric('Hot spot','Highest temperature reported on the graphics chip. Availability depends on hardware.','hotspot'):null
+ article.append(stats)
+ const fan=adapter.kind!=='Integrated'?makeFanLine('GPU fan'):null
+ if(fan)article.append(fan.card)
+ const control=makeGraphicsControl()
+ article.append(control)
+ return {article,category,title,usage,temp,hotspot,fan,control}
 }
 function sensors(s){
- graphicsStatus(s.graphicsUntil||0,s.graphicsMode,s.power)
- updateFans(s.thermal?.fans||[])
- const g=s.gpu||{},t=s.thermal||{}
- const temp=v=>Number.isFinite(v)?fmt(v)+' °C':'—'
- setText($('gpuUsage'),Number.isFinite(g.usage)?g.usage+' %':'—')
- if(g.name)setText($('gpuName'),g.name)
- setText($('amdTemp'),temp(s.amd?.temp))
- setText($('amdLoad'),Number.isFinite(s.amd?.load)?fmt(s.amd.load)+' %':'—')
- setText($('gpuTemp'),temp(g.temp))
- setText($('cpuTemp'),temp(t.cpuTemp))
- setText($('zone'),temp(t.zone))
+ graphicsUntil=s.graphicsUntil||0
+ graphicsMode=s.graphicsMode||'idle'
+ graphicsActive=graphicsMode==='auto'||graphicsUntil>Date.now()
+ setFan(cpuFanLine,s.thermal?.cpuFan)
+ const temp=value=>Number.isFinite(value)?fmt(value)+' °C':'—'
+ setText($('cpuTemp'),temp(s.thermal?.cpuTemp))
+ const incoming=Array.isArray(s.gpus)?s.gpus:[]
+ // Keep the existing cards in place during metric updates and order integrated adapters first.
+ gpuModels=incoming.slice().sort((a,b)=>(a.kind==='Integrated'?0:1)-(b.kind==='Integrated'?0:1))
+ const present=new Set(gpuModels.map(gpu=>gpu.id))
+ for(const [id,view] of gpuViews)if(!present.has(id)){view.article.remove();gpuViews.delete(id)}
+ $('gpuEmpty').hidden=gpuModels.length>0
+ if(!gpuModels.length)setText($('gpuEmpty'),'No graphics adapters detected.')
+ for(const [index,adapter] of gpuModels.entries()){
+  let view=gpuViews.get(adapter.id)
+  if(!view){
+   view=makeGpuCard(adapter);gpuViews.set(adapter.id,view)
+   $('gpuCards').insertBefore(view.article,$('gpuCards').children[index]||null)
+  }
+  setText(view.title,adapter.name)
+  setText(view.usage,Number.isFinite(adapter.usage)?fmt(adapter.usage)+' %':'—')
+  setText(view.temp,temp(adapter.temp))
+  if(view.hotspot)setText(view.hotspot,temp(adapter.hotspot))
+  if(view.fan)setFan(view.fan,adapter.fan)
+  updateGraphicsControl(view.control,adapter)
+  const telemetry=componentViews.get('gpu:'+adapter.id)
+  if(telemetry?.control)updateGraphicsControl(telemetry.control,adapter)
+ }
 }
 </script></html>
