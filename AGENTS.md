@@ -3,7 +3,7 @@
 ## Architecture
 
 - Keep application code organized by responsibility. Use `src/web/` for the dashboard and graphics benchmark scene, `src/server/` for HTTP, monitoring and benchmark coordination, and `src/hardware/` for the Windows hardware readers.
-- Keep the main entry point `Start.cmd` at the repository root and supporting build and startup scripts in `scripts/`.
+- Keep `Setup.cmd` and `Start.cmd` at the repository root and supporting installation, build and startup scripts in `scripts/`.
 - Keep third-party binaries, generated executables and machine-specific settings in the Git-ignored `runtime/` directory.
 - Prefer the current lightweight stack of plain HTML, CSS and JavaScript, the Node.js standard library, and C# hardware readers. Introduce a dependency only when it provides a clear benefit.
 

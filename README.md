@@ -6,7 +6,7 @@ A lightweight, local-first hardware monitoring dashboard for Windows. View syste
 
 ## Quick start
 
-If the local dependencies are already configured, double-click [Start.cmd](Start.cmd).
+For a new Windows computer, clone or download this repository and double-click [Setup.cmd](Setup.cmd) once. When setup finishes, double-click [Start.cmd](Start.cmd).
 
 1. Approve the Windows permission prompt to enable advanced hardware sensors.
 2. Open the address printed in the console, usually [http://127.0.0.1:5189/#overview](http://127.0.0.1:5189/#overview).
@@ -99,20 +99,43 @@ The capability assessment is qualitative. Upgrade guidance is marked as verified
 
 ## Installation
 
-The repository contains source code. Runtime dependencies, generated executables and machine-specific settings are stored locally and ignored by Git.
+The repository contains source code. Runtime dependencies, generated executables and machine-specific settings are stored locally and ignored by Git. Setup installs the pinned application dependencies inside `runtime/`.
 
 ### Requirements
 
-- Windows 10 or Windows 11 x64 ([Node.js supported platform requirements](https://github.com/nodejs/node/blob/v26.x/BUILDING.md#supported-platforms)), Windows PowerShell and .NET Framework 4.8. A compatible WDDM graphics driver is required for Windows GPU engine counters.
-- [Node.js 26.15.0 for Windows x64](https://nodejs.org/dist/v26.15.0/).
-- [LibreHardwareMonitor 0.9.6](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/releases/tag/v0.9.6).
-- Compatible hardware drivers and the signed [PawnIO driver](https://pawnio.eu/) for advanced sensors.
-- Microsoft Edge or Google Chrome installed on the monitored PC for the GPU benchmark.
+Windows 10 or Windows 11 x64, Windows PowerShell and compatible hardware drivers are required. Windows GPU engine counters require a compatible WDDM graphics driver.
 
-### Set up a fresh checkout
+| Dependency | Required | Purpose |
+| --- | --- | --- |
+| [Node.js 26.15.0](https://nodejs.org/dist/v26.15.0/) | Yes | Runs the local HTTP server and monitoring logic. Kept in the project directory. |
+| [LibreHardwareMonitor 0.9.6](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/releases/tag/v0.9.6) | Yes | Provides access to supported hardware sensors. Libraries stay in the project directory. |
+| .NET Framework 4.8 or later | Yes | Compiles and runs the native C# hardware readers. |
+| [PawnIO](https://pawnio.eu/) | Optional | Enables access to supported advanced sensors, such as CPU temperature on compatible hardware. |
+| Microsoft Edge or Google Chrome | Optional | Required only to run the GPU benchmark on the monitored PC. Setup checks for an existing installation. |
+
+Without PawnIO, basic monitoring remains available. Without Edge or Chrome, the dashboard and CPU benchmark remain available, and the GPU benchmark requires a supported browser to be installed separately.
+
+### Automated setup
+
+1. Clone the repository or download and extract its source archive into a writable folder.
+2. Double-click `Setup.cmd`. An internet connection is required to download missing dependencies.
+3. If prompted, approve the Windows permission dialogs for missing system components and choose the signed official edition in the PawnIO installer.
+4. When setup finishes, run `Start.cmd`. If Windows requests a restart after installing a system component, restart first and run Setup again if necessary.
+
+Setup downloads the pinned Node.js and LibreHardwareMonitor releases from their official sources, verifies their SHA-256 checksums, extracts only the required files, and compiles the hardware readers. It automatically detects existing installations of .NET Framework 4.8 or later, PawnIO, and Edge or Chrome. Missing .NET Framework is installed through Microsoft's signed installer. PawnIO is obtained from its [official release](https://github.com/namazso/PawnIO.Setup/releases/tag/2.2.0) and installed through its own setup program. Setup checks for an existing Edge or Chrome installation and reports whether the optional GPU benchmark is available.
+
+The Node.js runtime and hardware libraries remain local to the project. .NET Framework and PawnIO are managed by Windows. Existing system dependencies are reused.
+
+You can run setup again after updating the source or if a dependency is missing. Stop Performance Monitor and wait for its readers to exit before rerunning setup. To skip optional system installations and use already installed system dependencies, run:
+
+```powershell
+.\Setup.cmd -SkipSystemDependencies
+```
+
+### Manual setup
 
 1. Create the local `runtime/` and `runtime/hardware/` directories. Place Node's `node.exe` and its license in `runtime/`.
-2. Extract the LibreHardwareMonitor release archive into a temporary directory. Copy its hardware library, required DLLs and license into `runtime/hardware/`.
+2. Extract the LibreHardwareMonitor release archive into a temporary directory. Copy the following libraries into `runtime/hardware/`, then download the matching [license](https://raw.githubusercontent.com/LibreHardwareMonitor/LibreHardwareMonitor/v0.9.6/LICENSE) (save as `LICENSE.txt`) and [third-party notices](https://raw.githubusercontent.com/LibreHardwareMonitor/LibreHardwareMonitor/v0.9.6/THIRD-PARTY-NOTICES.txt) from the source release.
 
    | Required files | |
    | --- | --- |
@@ -120,7 +143,7 @@ The repository contains source code. Runtime dependencies, generated executables
    | `DiskInfoToolkit.dll` | `HidSharp.dll` |
    | `RAMSPDToolkit-NDD.dll` | `System.Buffers.dll` |
    | `System.Memory.dll` | `System.Numerics.Vectors.dll` |
-   | `System.Runtime.CompilerServices.Unsafe.dll` | `LICENSE.txt` |
+   | `System.Runtime.CompilerServices.Unsafe.dll` | |
 
    The standalone LibreHardwareMonitor application, translations, debugging symbols and GUI libraries are optional and can remain outside the project.
 
@@ -164,6 +187,7 @@ performance-monitor-web/
 ├── runtime/          Local dependencies (excluded from Git)
 │   └── hardware/     Hardware DLLs, compiled readers and settings
 ├── Start.cmd         Main application launcher
+├── Setup.cmd         One-time dependency setup
 ├── README.md         Project documentation
 └── AGENTS.md         Development and collaboration instructions
 ```
@@ -188,17 +212,12 @@ The `src/` directory contains the code we maintain. The `runtime/` directory con
 | [Amd.cs](src/hardware/Amd.cs) | Independent supported AMD integrated GPU temperature reading, integrated into GpuWatch.exe. |
 | [Cadence.cs](src/hardware/Cadence.cs) | Shared sampling interval used by both native readers. |
 | [build.ps1](scripts/build.ps1) | Compiles the native readers. |
+| [setup.ps1](scripts/setup.ps1) | Downloads and verifies application dependencies, builds the readers, and checks optional system prerequisites. |
+| [Setup.cmd](Setup.cmd) | Runs automated installation on a Windows computer. |
 | [Start.cmd](Start.cmd) | Launches the complete monitor. |
 | [StartSensors.cmd](scripts/StartSensors.cmd) | Retries the elevated sensor reader. |
 
 The local `runtime/` directory contains the Node.js executable. Its `hardware/` subdirectory contains LibreHardwareMonitor's required libraries, the compiled readers and `interval.txt`, which stores the selected monitoring interval.
-
-## Roadmap
-
-- [x] **Specs** — Hardware overview with a practical capability assessment and model-specific upgrade guidance where verified.
-- [x] **Windows hardware discovery** — Dynamically identify graphics adapters and select available CPU, GPU and fan readings.
-- [ ] **Broader hardware and OS validation** — Test on additional physical Windows PCs, then evaluate Linux and macOS support with a common interface.
-- [ ] **Fan control** — Investigate safe ASUS fan-speed control while preserving the manufacturer's thermal protections. Current support reports fan speeds.
 
 ## Project status
 
